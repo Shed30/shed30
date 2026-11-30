@@ -1,6 +1,8 @@
 import ContactForm from "@/components/ContactForm";
 import StudioWaitlist from "@/components/StudioWaitlist";
 import ToolShed from "@/components/ToolShed";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter, { LINKEDIN } from "@/components/SiteFooter";
 import { CheckBox, HandNote, Pin, PencilUnderline, SectionLabel, SketchArrow, Tape, TornEdge } from "@/components/Decor";
 
 // Hidden on narrow screens, where margin notes and props would crowd the page.
@@ -11,17 +13,17 @@ const H2 = "m-0 text-[29px] leading-[1.15] font-extrabold text-navy md:text-[40p
 
 // Quick links under the hero, one for each part of the business.
 const quickLinks = [
-  { href: "#make", n: "01", title: "Services", note: "Made to order, then handed over", tilt: "-rotate-[0.8deg]", tape: "-rotate-[3deg]" },
-  { href: "#work", n: "02", title: "Selected work", note: "Products, games and past projects", tilt: "rotate-[0.6deg]", tape: "rotate-[4deg]" },
+  { href: "#make", n: "01", title: "What I make", note: "Made to order, then handed over", tilt: "-rotate-[0.8deg]", tape: "-rotate-[3deg]" },
+  { href: "#work", n: "02", title: "Workbench", note: "Products, games and past projects", tilt: "rotate-[0.6deg]", tape: "rotate-[4deg]" },
   {
     href: "#studio",
-    n: "03",
+    n: "04",
     title: "Design Studio",
     note: "My learning design tool, in development",
     tilt: "-rotate-[0.4deg]",
     tape: "rotate-[2deg]",
   },
-  { href: "#courses", n: "04", title: "Ready-made courses", note: "Self-paced, available now", tilt: "rotate-[0.7deg]", tape: "-rotate-[4deg]" },
+  { href: "#courses", n: "05", title: "Courses", note: "Self-paced, available now", tilt: "rotate-[0.7deg]", tape: "-rotate-[4deg]" },
 ];
 
 const studioFeatures: [string, boolean][] = [
@@ -39,28 +41,39 @@ const studioFeatures: [string, boolean][] = [
 const services = [
   {
     num: "01",
-    icon: "/images/icons/needs.png",
+    icon: "/images/icons/needs.webp",
     title: "Needs analysis",
     desc: "We start with the real problem: your people, your goals, your constraints. No tool gets picked up until that's clear.",
   },
   {
     num: "02",
-    icon: "/images/icons/layers.png",
-    title: "Learning objects and assessments",
-    desc: "Modules, simulations and assessments designed to change what people do at work.",
+    icon: "/images/icons/layers.webp",
+    title: "Learning objects, resources and assessments",
+    desc: "Modules, simulations, resources and assessments designed to change what people do at work.",
   },
-  { num: "03", icon: "/images/icons/website.png", title: "Apps and websites", desc: "Built to order and shaped around how your team works." },
+  {
+    num: "03",
+    icon: "/images/icons/website.webp",
+    title: "Apps and websites",
+    desc: "Built to order and shaped around how you work, whether it's for a whole organisation or your own idea.",
+  },
   {
     num: "04",
-    icon: "/images/icons/gears.png",
-    title: "Legacy troubleshooting",
-    desc: "Broken courses, outdated platforms and leftover errors, diagnosed and fixed.",
+    icon: "/images/icons/ai.webp",
+    title: "AI tools and workflows",
+    desc: "Practical AI built into the way you already work, with guidance people can follow.",
   },
   {
     num: "05",
-    icon: "/images/icons/people.png",
-    title: "Staff training and handover",
-    desc: "Your team learns to run and update it, so the solution is truly yours.",
+    icon: "/images/icons/gears.webp",
+    title: "Fixing and improving existing systems",
+    desc: "Broken courses, outdated platforms and leftover errors, diagnosed, fixed and made better.",
+  },
+  {
+    num: "06",
+    icon: "/images/icons/people.webp",
+    title: "Training and handover",
+    desc: "You and your team learn to run and update it, so the solution is truly yours.",
   },
 ];
 
@@ -83,7 +96,7 @@ const projects: Project[] = [
     no: "01",
     title: "Consequence",
     tag: "Learning design · Branching video",
-    img: "/images/work/consequence.jpg",
+    img: "/images/work/consequence.webp",
     alt: "Still from Consequence: a teenager picks up a dropped wallet",
     pos: "center 30%",
     tilt: "rotate-[0.5deg]",
@@ -96,7 +109,7 @@ const projects: Project[] = [
     no: "02",
     title: "NZSL Live",
     tag: "Accessibility prototype · AI",
-    img: "/images/work/nzsl-live.jpg",
+    img: "/images/work/nzsl-live.webp",
     alt: "NZSL Live: two people signing in front of a misty New Zealand landscape",
     pos: "center 30%",
     tilt: "-rotate-[0.4deg]",
@@ -110,7 +123,7 @@ const projects: Project[] = [
     no: "03",
     title: "SafeImage NZ",
     tag: "AI prototype · Child safety",
-    img: "/images/work/safeimage.jpg",
+    img: "/images/work/safeimage.webp",
     alt: "SafeImage NZ poster: hands holding a phone photographing four children from behind",
     pos: "center 62%",
     tilt: "-rotate-[0.5deg]",
@@ -124,7 +137,7 @@ const projects: Project[] = [
     no: "04",
     title: "The Great Kiwi Road Trip",
     tag: "Learning game · Tourism",
-    img: "/images/work/road-trip.jpg",
+    img: "/images/work/road-trip.webp",
     alt: "The Great Kiwi Road Trip banner: a campervan on a coastal road",
     pos: "center",
     tilt: "rotate-[0.6deg]",
@@ -139,13 +152,13 @@ const projects: Project[] = [
     no: "05",
     title: "The Kiwi Corner Dairy",
     tag: "Learning game · Idle tycoon",
-    img: "/images/work/kiwi-dairy.jpg",
+    img: "/images/work/kiwi-dairy.webp",
     alt: "The Kiwi Corner Dairy: an illustrated corner shop with customers out front",
     pos: "center 40%",
     tilt: "-rotate-[0.6deg]",
     tapeTilt: "rotate-[3deg]",
     built:
-      "An idle tycoon game set in a classic Kiwi corner dairy: serve customers, stock the shelves, hire staff and grow the shop.",
+      "An idle tycoon game set in a classic New Zealand corner dairy. Serve the counter, stock the shelves, take on staff, and build up the shop.",
     result: "Playable in the browser.",
   },
 ];
@@ -177,26 +190,26 @@ const courses = [
 const framework = [
   {
     n: "1",
-    icon: "/images/icons/target.png",
+    icon: "/images/icons/target.webp",
     title: "Decide",
     text: "The manager and staff member agree what should change at work, and how you will know.",
     extra: true,
   },
   {
     n: "2",
-    icon: "/images/icons/layers.png",
+    icon: "/images/icons/layers.webp",
     title: "Learn",
     text: "The staff member attends knowing they will pass it on, so they listen as a future teacher.",
   },
   {
     n: "3",
-    icon: "/images/icons/chat.png",
+    icon: "/images/icons/chat.webp",
     title: "Share",
     text: "Their notes become a short transfer pack, so the whole team gets the learning.",
   },
   {
     n: "4",
-    icon: "/images/icons/award.png",
+    icon: "/images/icons/award.webp",
     title: "Check",
     text: "Follow-ups at set points show what is being used, what is in the way and whether the goal was met.",
     last: true,
@@ -207,21 +220,21 @@ const steps = [
   {
     n: "01",
     title: "Consult",
-    icon: "/images/icons/chat.png",
+    icon: "/images/icons/chat.webp",
     note: "A conversation to understand what you need.",
     radius: "52% 48% 50% 50% / 48% 52% 48% 52%",
   },
   {
     n: "02",
     title: "Choose the tools",
-    icon: "/images/icons/signpost.png",
+    icon: "/images/icons/signpost.webp",
     note: "The right mix from the shed for your project.",
     radius: "48% 52% 49% 51% / 52% 48% 52% 48%",
   },
   {
     n: "03",
     title: "Build",
-    icon: "/images/icons/box.png",
+    icon: "/images/icons/box.webp",
     note: "Made to order and tested with real users.",
     radius: "50% 50% 47% 53% / 49% 51% 49% 51%",
     teal: true,
@@ -229,8 +242,8 @@ const steps = [
   {
     n: "04",
     title: "Hand over",
-    icon: "/images/icons/handshake.png",
-    note: "Training so your staff own it from day one.",
+    icon: "/images/icons/handshake.webp",
+    note: "Training so you own it from day one.",
     radius: "51% 49% 52% 48% / 50% 50% 50% 50%",
     last: true,
   },
@@ -238,9 +251,9 @@ const steps = [
 
 export default function Home() {
   return (
-    <div className="bg-notebook relative overflow-hidden pb-2">
+    <div className="bg-notebook relative overflow-x-clip pb-2">
       {/* Spiral binding down the left edge */}
-      <svg aria-hidden="true" width="30" height="780" className={`absolute top-3.5 left-0 ${HIDE_SM}`}>
+      <svg aria-hidden="true" width="30" height="780" className="absolute top-20 left-0 max-[1279px]:hidden!">
         <defs>
           <pattern id="nb-coil" width="30" height="26" patternUnits="userSpaceOnUse">
             <circle cx="22" cy="13" r="3.2" fill="#D9D3C3" />
@@ -250,53 +263,19 @@ export default function Home() {
         <rect width="30" height="780" fill="url(#nb-coil)" />
       </svg>
 
-      {/* HEADER */}
-      <header className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 border-b border-[#D6D1C3] px-4 py-3.5 md:px-8 md:py-[22px]">
-        <div className="flex items-center gap-[22px]">
-          <a href="#top" aria-label="Shed30 home" className="flex">
-            <img src="/images/shed30-logo.svg" alt="Shed30" className="h-9 w-auto" />
-          </a>
-          <div
-            className={`flex items-center gap-1.5 border-l border-[#CFC9B9] pl-5 font-hand text-xl leading-[1.05] text-muted ${HIDE_SM}`}
-          >
-            <span>
-              Learning by design
-              <br />
-              Built to order
-            </span>
-            <svg aria-hidden="true" width="34" height="20" viewBox="0 0 34 20" fill="none" stroke="#50575C" strokeWidth="1.4" strokeLinecap="round">
-              <path d="M2 14 C 10 18, 22 16, 30 6" />
-              <path d="M24 6 L30 6 L29 12" />
-            </svg>
-          </div>
-        </div>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-x-4 gap-y-2.5 text-[15px] font-semibold md:gap-[26px] md:text-base">
-          {[
-            ["#make", "What I make"],
-            ["#work", "Workbench"],
-            ["#shed", "The toolshed"],
-            ["#courses", "Courses"],
-            ["#how", "How I work"],
-            ["#about", "About"],
-          ].map(([href, label]) => (
-            <a key={href} href={href} className="text-navy no-underline hover:text-teal-dark">
-              {label}
-            </a>
-          ))}
-          <a href="#contact" className="rounded-md bg-navy px-[18px] py-2.5 text-cream no-underline hover:text-cream">
-            Start a conversation →
-          </a>
-        </nav>
-      </header>
+      <SiteHeader />
 
-      <main>
+      <main id="main">
         {/* HERO */}
         <section id="top" className={`${SEC} relative flex flex-wrap items-center gap-14 pt-16 pb-[72px]`}>
           <img
-            src="/images/props/pencil.png"
+            src="/images/props/pencil.webp"
             alt=""
             aria-hidden="true"
-            className={`pointer-events-none absolute -right-[110px] -bottom-5 z-[2] w-[260px] rotate-12 ${HIDE_SM}`}
+            width={560}
+            height={488}
+            loading="lazy"
+            className={`pointer-events-none absolute -right-[110px] -bottom-5 z-[2] h-auto w-[260px] rotate-12 ${HIDE_SM}`}
           />
           <div className="min-w-0 flex-[1_1_440px]">
             <p className="m-0 mb-5 font-display text-[13px] font-bold tracking-[0.1em] text-teal-dark uppercase">
@@ -306,12 +285,15 @@ export default function Home() {
               Thirty years of craft. <span className="text-teal-dark">A shed full of tools.</span>
             </h1>
             <PencilUnderline width={240} className="mb-6 ml-0.5" />
+            <p className="m-0 mb-3.5 max-w-[560px] font-display text-[21px] leading-snug font-bold text-navy">
+              Learning design, digital building and practical problem-solving, for organisations and individuals.
+            </p>
             <p className="m-0 mb-3.5 max-w-[540px] text-xl">
-              I build learning solutions, apps and websites to order, once we&apos;ve talked about what you actually
-              need. Then I make sure your team can own it.
+              I build learning solutions, apps, websites and AI tools to order, once we&apos;ve talked about what you
+              actually need. Then I make sure you, or your team, can own it.
             </p>
             <p className="m-0 mb-8 max-w-[540px] text-[17px] text-muted">
-              From needs analysis to assessment, from legacy fixes to new builds.
+              From needs analysis to assessment, from fixing what&apos;s there to new builds.
             </p>
             <div className="flex flex-wrap items-center gap-4">
               <a
@@ -319,12 +301,6 @@ export default function Home() {
                 className="rounded-md bg-navy px-6 py-[15px] font-display text-base font-bold text-cream no-underline hover:text-cream"
               >
                 Tell me what you need →
-              </a>
-              <a
-                href="#work"
-                className="rounded-md border-[1.5px] border-teal px-[22px] py-[13px] font-display text-base font-bold no-underline"
-              >
-                See the workbench
               </a>
             </div>
           </div>
@@ -340,9 +316,12 @@ export default function Home() {
               concept development ↘
             </p>
             <img
-              src="/images/shed30-sketch.svg"
+              src="/images/shed30-identity-sketch.webp"
               alt="Shed30 logo drawn as a working sketch, with the 30 still being inked in"
-              className="mt-3 block h-auto w-full"
+              width={1310}
+              height={452}
+              fetchPriority="high"
+              className="mt-3 block h-auto w-full mix-blend-multiply"
             />
             <figcaption className="mt-6 flex flex-wrap items-end justify-between gap-5">
               <ul className="m-0 list-none p-0 font-hand text-[22px] leading-tight text-ink">
@@ -375,7 +354,7 @@ export default function Home() {
                   className={`card-shadow group relative flex h-full flex-col gap-1 border border-rule bg-paper px-4 pt-6 pb-4 no-underline transition-transform hover:-translate-y-1 hover:rotate-0 focus-visible:rotate-0 md:px-5 ${q.tilt}`}
                 >
                   <Tape className={`-top-3 left-1/2 -ml-8 h-5 w-16 ${q.tape}`} />
-                  <span className="font-hand text-[19px] leading-none text-pencil">No. {q.n}</span>
+                  <span className="font-hand text-[19px] leading-none text-muted">No. {q.n}</span>
                   <span className="font-display text-lg leading-tight font-extrabold text-navy md:text-xl">{q.title}</span>
                   <span className="text-[15px] leading-snug text-muted">{q.note}</span>
                   <span aria-hidden="true" className="mt-auto pt-2 font-display text-lg font-bold text-teal transition-transform group-hover:translate-x-1">
@@ -394,7 +373,7 @@ export default function Home() {
             <TornEdge />
             <Tape className="-top-3 right-[120px] w-24 rotate-3" />
             <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5">
-              <SectionLabel>01 / Services</SectionLabel>
+              <SectionLabel>01 / What I make</SectionLabel>
               <h2 className={H2}>
                 What I make,{" "}
                 <span className="relative whitespace-nowrap">
@@ -416,6 +395,9 @@ export default function Home() {
                 </span>{" "}
                 and hand over.
               </h2>
+              <p className="m-0 max-w-[380px]">
+                For organisations and teams, and for individuals with a course, a website or an idea of their own.
+              </p>
               <div className={`mt-5 flex items-end gap-5 ${HIDE_SM}`}>
                 <svg aria-hidden="true" width="150" height="110" viewBox="0 0 150 110" fill="none" stroke="#8C9399" strokeWidth="1.3" strokeLinecap="round" className="sketch-lg">
                   <rect x="6" y="10" width="110" height="78" rx="3" />
@@ -430,13 +412,13 @@ export default function Home() {
                 </svg>
                 <ul className="m-0 list-none p-0 font-hand text-[21px] leading-tight text-muted">
                   <li>
-                    Analyse <span className="text-teal">✓</span>
+                    Analyse <span className="text-teal-dark">✓</span>
                   </li>
                   <li>
-                    Design <span className="text-teal">✓</span>
+                    Design <span className="text-teal-dark">✓</span>
                   </li>
                   <li>
-                    Build <span className="text-teal">✓</span>
+                    Build <span className="text-teal-dark">✓</span>
                   </li>
                   <li>Handover ☐</li>
                 </ul>
@@ -450,8 +432,16 @@ export default function Home() {
                     i < services.length - 1 ? "border-b border-dashed border-dash" : ""
                   }`}
                 >
-                  <span className="font-display text-[22px] leading-[1.3] font-medium text-teal md:text-[30px]">{s.num}</span>
-                  <img src={s.icon} alt="" aria-hidden="true" className="hidden h-12 w-12 object-contain md:block" />
+                  <span className="font-display text-[22px] leading-[1.3] font-medium text-teal-dark md:text-[30px]">{s.num}</span>
+                  <img
+                    src={s.icon}
+                    alt=""
+                    aria-hidden="true"
+                    width={48}
+                    height={48}
+                    loading="lazy"
+                    className="hidden h-12 w-12 object-contain md:block"
+                  />
                   <h3 className="m-0 text-lg leading-[1.3] text-navy md:text-xl">{s.title}</h3>
                   <p className="col-start-2 m-0 text-base leading-normal md:col-start-auto">{s.desc}</p>
                 </li>
@@ -467,7 +457,7 @@ export default function Home() {
             <div className="mb-11 flex flex-wrap items-end justify-between gap-6">
               <div>
                 <div className="mb-3">
-                  <SectionLabel>02 / Selected work</SectionLabel>
+                  <SectionLabel>02 / Workbench</SectionLabel>
                 </div>
                 <h2 className={H2}>From the workbench.</h2>
               </div>
@@ -483,18 +473,21 @@ export default function Home() {
                   className={`card-shadow relative flex flex-col gap-2.5 border border-rule bg-white px-5 pt-[26px] pb-6 ${p.tilt}`}
                 >
                   <Tape className={`-top-3 left-1/2 -ml-[43px] h-6 w-[86px] ${p.tapeTilt}`} />
-                  <div aria-hidden="true" className="px-1.5">
+                  <div className="px-1.5">
                     <div className="rounded-t-lg bg-[#26343D] px-[7px] pt-[7px] pb-[9px]">
                       <img
                         src={p.img}
                         alt={p.alt}
+                        width={700}
+                        height={400}
+                        loading="lazy"
                         className="block h-[132px] w-full object-cover"
                         style={{ objectPosition: p.pos }}
                       />
                     </div>
-                    <div className="-mx-2.5 h-[9px] rounded-b-lg bg-[#C5CBD0]" />
+                    <div aria-hidden="true" className="-mx-2.5 h-[9px] rounded-b-lg bg-[#C5CBD0]" />
                   </div>
-                  <p className="m-0 mt-1.5 font-hand text-[19px] text-pencil">No. {p.no}</p>
+                  <p className="m-0 mt-1.5 font-hand text-[19px] text-muted">No. {p.no}</p>
                   <h3 className="m-0 -mt-1 text-[19px] leading-tight text-navy">{p.title}</h3>
                   <p className="m-0 font-mono text-[13px] text-teal-dark">{p.tag}</p>
                   {p.challenge && (
@@ -557,7 +550,7 @@ export default function Home() {
             <Tape className="-top-3 left-16 w-24 -rotate-3" />
             <Tape className="-top-3 right-20 w-20 rotate-[4deg]" />
             <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-3.5">
-              <SectionLabel>Inside the toolshed / Being built</SectionLabel>
+              <SectionLabel>04 / Design Studio · Inside the toolshed</SectionLabel>
               <h2 className={H2}>Learning Design Studio.</h2>
               <PencilUnderline width={210} />
               <p className="m-0 max-w-[560px]">
@@ -592,6 +585,10 @@ export default function Home() {
                   Leave your email and I&apos;ll let you know when the Design Studio opens.
                 </p>
                 <StudioWaitlist />
+                <p className="m-0 mt-4 text-[15px] leading-snug text-muted">
+                  I&apos;ll only use your email to tell you about the Design Studio. See the{" "}
+                  <a href="/privacy">privacy statement</a>.
+                </p>
               </div>
             </div>
           </div>
@@ -602,7 +599,7 @@ export default function Home() {
           <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
             <div>
               <div className="mb-3">
-                <SectionLabel>04 / Ready-made courses</SectionLabel>
+                <SectionLabel>05 / Courses</SectionLabel>
               </div>
               <h2 className={H2}>Off the shelf, ready to use.</h2>
             </div>
@@ -627,20 +624,60 @@ export default function Home() {
               </article>
             ))}
           </div>
-          <p className="mt-7 mb-0">
+          <div className="mt-8 flex flex-wrap items-start justify-between gap-6">
+            <p className="m-0 max-w-[620px]">
+              <strong className="font-display text-navy">Coming: Future Human Skills.</strong> A collection of
+              scenario-based courses on the human skills that matter more as AI grows, from ethical decision-making to
+              relationship building.
+            </p>
+            <p className="m-0 max-w-[420px]">
+              Need training built for your own organisation instead? <a href="#contact">Start a conversation</a>.
+            </p>
+          </div>
+          <p className="mt-6 mb-0">
             <a href="https://learn.cbils.dev" className="font-display font-bold">
               Browse all courses →
             </a>
           </p>
         </section>
 
-        {/* FRAMEWORK */}
-        <section id="framework" className={`${SEC} pb-20`}>
-          <div className="sheet grid-paper flex flex-col gap-7 px-5 pt-10 pb-[30px] md:gap-8 md:px-12 md:py-[52px]">
+        {/* HOW I WORK, with the framework */}
+        <section id="how" className={`${SEC} pb-20`}>
+          <div className="sheet flex flex-wrap items-center gap-10 px-5 pt-10 pb-[30px] md:px-12 md:py-14">
+            <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-3">
+              <SectionLabel>06 / How I work</SectionLabel>
+              <h2 className={`${H2} md:text-[38px]`}>Four steps, start to handover.</h2>
+              <PencilUnderline width={190} />
+              <HandNote className={`mt-1 -rotate-2 text-[23px] leading-[1.15] ${HIDE_SM}`}>
+                A practical, collaborative process. →
+              </HandNote>
+            </div>
+            <ol className="m-0 grid min-w-0 flex-[3_1_640px] list-none grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-[30px] gap-y-6 p-0">
+              {steps.map((s) => {
+                const ring = s.last ? "border-[2.5px] border-navy bg-white" : s.teal ? "border-2 border-teal" : "border-2 border-pencil";
+                const numColour = s.last ? "text-navy" : s.teal ? "text-teal-dark" : "text-muted";
+                return (
+                  <li key={s.n} className="relative flex flex-col items-center gap-3 text-center">
+                    <div
+                      className={`box-border flex h-[152px] w-[152px] flex-col items-center justify-center gap-1 ${ring}`}
+                      style={{ borderRadius: s.radius }}
+                    >
+                      <span className={`font-display text-[28px] leading-none font-extrabold ${numColour}`}>{s.n}</span>
+                      <h3 className="m-0 text-[17px] leading-[1.15] text-navy">{s.title}</h3>
+                      <img loading="lazy" width={54} height={54} src={s.icon} alt="" aria-hidden="true" className="block h-[54px] w-[54px] object-contain" />
+                    </div>
+                    <p className="m-0 max-w-[190px] font-hand text-[21px] leading-[1.15] text-ink">{s.note}</p>
+                    {!s.last && <SketchArrow className={`absolute top-[68px] -right-[30px] ${HIDE_SM}`} />}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          <div id="framework" className="sheet grid-paper mt-10 flex flex-col gap-7 px-5 pt-10 pb-[30px] md:gap-8 md:px-12 md:py-[52px]">
             <Tape className="-top-3 left-16 w-24 -rotate-3" />
             <div className="flex flex-wrap items-end justify-between gap-5">
               <div className="flex min-w-0 flex-[1_1_460px] flex-col gap-3">
-                <SectionLabel>05 / The framework</SectionLabel>
+                <SectionLabel>06 / How I work · The framework</SectionLabel>
                 <h2 className={`${H2} md:text-[38px]`}>Decide. Learn. Share. Check.</h2>
                 <p className="m-0 max-w-[620px]">
                   Every piece of learning I design starts and ends in the workplace. This cycle keeps the focus on what
@@ -660,7 +697,7 @@ export default function Home() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <img src={f.icon} alt="" aria-hidden="true" className="h-[46px] w-[46px] object-contain" />
+                    <img loading="lazy" width={54} height={54} src={f.icon} alt="" aria-hidden="true" className="h-[46px] w-[46px] object-contain" />
                     <span className="font-display text-[28px] leading-none font-extrabold text-teal">{f.n}</span>
                   </div>
                   <h3 className="m-0 text-[21px] text-navy">{f.title}</h3>
@@ -684,40 +721,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* HOW I WORK */}
-        <section id="how" className={`${SEC} pb-20`}>
-          <div className="sheet flex flex-wrap items-center gap-10 px-5 pt-10 pb-[30px] md:px-12 md:py-14">
-            <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-3">
-              <SectionLabel>06 / How I work</SectionLabel>
-              <h2 className={`${H2} md:text-[38px]`}>Four steps, start to handover.</h2>
-              <PencilUnderline width={190} />
-              <HandNote className={`mt-1 -rotate-2 text-[23px] leading-[1.15] ${HIDE_SM}`}>
-                A practical, collaborative process. →
-              </HandNote>
-            </div>
-            <ol className="m-0 grid min-w-0 flex-[3_1_640px] list-none grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-[30px] gap-y-6 p-0">
-              {steps.map((s) => {
-                const ring = s.last ? "border-[2.5px] border-navy bg-white" : s.teal ? "border-2 border-teal" : "border-2 border-pencil";
-                const numColour = s.last ? "text-navy" : s.teal ? "text-teal" : "text-pencil";
-                return (
-                  <li key={s.n} className="relative flex flex-col items-center gap-3 text-center">
-                    <div
-                      className={`box-border flex h-[152px] w-[152px] flex-col items-center justify-center gap-1 ${ring}`}
-                      style={{ borderRadius: s.radius }}
-                    >
-                      <span className={`font-display text-[28px] leading-none font-extrabold ${numColour}`}>{s.n}</span>
-                      <h3 className="m-0 text-[17px] leading-[1.15] text-navy">{s.title}</h3>
-                      <img src={s.icon} alt="" aria-hidden="true" className="block h-[54px] w-[54px] object-contain" />
-                    </div>
-                    <p className="m-0 max-w-[190px] font-hand text-[21px] leading-[1.15] text-ink">{s.note}</p>
-                    {!s.last && <SketchArrow className={`absolute top-[68px] -right-[30px] ${HIDE_SM}`} />}
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        </section>
-
         {/* ABOUT */}
         <section id="about" className={`${SEC} pb-20`}>
           <div className="sheet flex rotate-[0.2deg] flex-wrap items-center gap-12 px-5 pt-10 pb-[30px] md:px-12 md:py-14">
@@ -725,8 +728,8 @@ export default function Home() {
             <div className="flex min-w-0 flex-[1_1_380px] flex-col items-center">
               <figure className="relative m-0 box-border w-[min(340px,86%)] -rotate-2 bg-white px-3 pt-3 pb-3.5 shadow-[0_1px_1px_rgba(70,55,30,0.14),0_8px_18px_rgba(70,55,30,0.18)]">
                 <Tape className="-top-3 left-1/2 -ml-10 h-6 w-20 rotate-[4deg]" />
-                <img
-                  src="/images/about/cheryl.jpg"
+                <img loading="lazy" width={601} height={640}
+                  src="/images/about/cheryl.webp"
                   alt="Cheryl Tyler smiling outdoors, mountains behind her"
                   className="block aspect-square h-auto w-full object-cover"
                 />
@@ -737,8 +740,8 @@ export default function Home() {
               <div className="mt-1 flex w-full justify-center gap-[18px]">
                 <figure className="relative z-[2] m-0 box-border w-[min(200px,46%)] rotate-[4deg] bg-white px-3 pt-3 pb-3.5 shadow-[0_1px_1px_rgba(70,55,30,0.14),0_8px_18px_rgba(70,55,30,0.18)]">
                   <Tape className="-top-3 left-1/2 -ml-10 h-6 w-20 -rotate-[8deg]" />
-                  <img
-                    src="/images/about/timor-leste.jpg"
+                  <img loading="lazy" width={640} height={650}
+                    src="/images/about/timor-leste.webp"
                     alt="Cheryl in a Lafaek cap and CARE vest in the mangroves"
                     className="block aspect-square h-auto w-full object-cover"
                   />
@@ -748,8 +751,8 @@ export default function Home() {
                 </figure>
                 <figure className="relative z-[2] m-0 mt-6 box-border w-[min(200px,46%)] -rotate-3 bg-white px-3 pt-3 pb-3.5 shadow-[0_1px_1px_rgba(70,55,30,0.14),0_8px_18px_rgba(70,55,30,0.18)]">
                   <Tape className="-top-3 left-1/2 -ml-10 h-6 w-20 rotate-6" />
-                  <img
-                    src="/images/about/lafaek-farewell.jpg"
+                  <img loading="lazy" width={507} height={505}
+                    src="/images/about/lafaek-farewell.webp"
                     alt="Cheryl with the Lafaek team, holding a hand-painted tais banner and copies of The Village of a Thousand Stories"
                     className="block aspect-square h-auto w-full object-cover"
                   />
@@ -772,15 +775,21 @@ export default function Home() {
                 and build the tools myself, then make sure the people I work with can carry on without me.
               </p>
               <p className="m-0">
-                I&apos;m a creative generalist and a doer of many things. Shed30 is where all those tools finally hang
-                on one wall.
+                Alongside the learning design, I build websites, apps, games, branching video and AI tools, and I&apos;ve
+                produced a bilingual picture book. I&apos;m a creative generalist and a doer of many things. Shed30 is
+                where all those tools finally hang on one wall.
+              </p>
+              <p className="m-0">
+                <a href={LINKEDIN} rel="me noopener" target="_blank" className="font-display font-bold">
+                  Find me on LinkedIn →<span className="sr-only"> (opens in a new tab)</span>
+                </a>
               </p>
               <blockquote className="relative mx-0 mt-3 mb-0 -rotate-[0.8deg] border-l-[3px] border-teal bg-[rgba(227,241,240,0.6)] py-[18px] pr-[22px] pb-4 pl-[26px]">
                 <p className="m-0 font-hand text-[27px] leading-[1.2] text-navy">
                   &ldquo;I came to Timor-Leste thinking I&apos;d be here to teach, mentor and support others. Looking
                   back, I was the one who learnt the most.&rdquo;
                 </p>
-                <p className="m-0 mt-2 font-mono text-[13px] text-teal-dark">From my year as a volunteer</p>
+                <p className="m-0 mt-2 font-mono text-[13px] text-teal-dark">Written after my first year as a volunteer, before I knew I&apos;d go back</p>
               </blockquote>
               <HandNote className={`mt-1.5 -rotate-[1.5deg] text-[22px] leading-[1.2] ${HIDE_SM}`}>
                 A Kiwi shed, number 8 wire thinking: make it work with what you&apos;ve got. ↗
@@ -800,11 +809,16 @@ export default function Home() {
             <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-4">
               <h2 className={`${H2} md:text-[42px]`}>Every project starts with a conversation.</h2>
               <p className="m-0 text-[17px] md:text-lg">
-                Tell me what you&apos;re trying to fix or build. No brief needed, just the problem as you see it.
+                Tell me what you&apos;re trying to fix or build, for your organisation or for yourself. No brief needed,
+                just the problem as you see it.
               </p>
               <p className="m-0 origin-left -rotate-3 font-hand text-[32px] leading-none text-teal-dark">Talk soon, Cheryl</p>
               <p className="m-0 mt-1 text-[17px]">
                 <a href="mailto:cheryl@shed30.com">cheryl@shed30.com</a>
+                <span aria-hidden="true" className="mx-2 text-muted">·</span>
+                <a href={LINKEDIN} rel="me noopener" target="_blank">
+                  LinkedIn<span className="sr-only"> (opens in a new tab)</span>
+                </a>
               </p>
               <div className={`mt-2.5 flex items-center gap-[18px] ${HIDE_SM}`}>
                 <svg aria-hidden="true" width="130" height="92" viewBox="0 0 130 92" fill="none" stroke="#8C9399" strokeWidth="1.3" strokeLinecap="round" className="sketch-lg">
@@ -817,7 +831,7 @@ export default function Home() {
                 <ul className="m-0 list-none p-0 font-hand text-[21px] leading-tight text-muted">
                   {["Brief", "Idea", "Options", "Next steps"].map((t) => (
                     <li key={t}>
-                      <span className="text-teal">✓</span> {t}
+                      <span className="text-teal-dark">✓</span> {t}
                     </li>
                   ))}
                 </ul>
@@ -837,16 +851,7 @@ export default function Home() {
         </section>
       </main>
 
-      {/* FOOTER */}
-      <footer className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 border-t border-[#D6D1C3] px-4 pt-7 pb-9 text-[15px] text-muted md:px-8">
-        <img src="/images/shed30-logo.svg" alt="Shed30" className="h-8 w-auto" />
-        <span className="font-hand text-[23px] text-ink">Made to order. Yours to own.</span>
-        <svg aria-hidden="true" width="180" height="22" viewBox="0 0 180 22" fill="none" stroke="#8C9399" strokeWidth="1" className={HIDE_SM}>
-          <rect x="0.5" y="0.5" width="179" height="21" rx="2" fill="#EFE6CF" />
-          <path d="M10 1v8M20 1v5M30 1v5M40 1v5M50 1v8M60 1v5M70 1v5M80 1v5M90 1v8M100 1v5M110 1v5M120 1v5M130 1v8M140 1v5M150 1v5M160 1v5M170 1v8" />
-        </svg>
-        <span>© 2026 Shed30 · Aotearoa New Zealand</span>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

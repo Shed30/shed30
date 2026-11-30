@@ -29,6 +29,13 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* Keeps headings clear of the sticky header when jumping to a section */
+    scroll-padding-top: 84px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
   body {
     margin: 0;

@@ -63,6 +63,18 @@ export default function ContactForm() {
       </label>
       <input id="c-email" name="email" type="email" required autoComplete="email" className={inputClass} />
 
+      <label htmlFor="c-topic" className="text-base font-semibold text-navy">
+        What&apos;s it about? <span className="font-normal text-muted">(optional)</span>
+      </label>
+      <select id="c-topic" name="topic" defaultValue="" className={`${inputClass} cursor-pointer`}>
+        <option value="">Choose one, or leave it</option>
+        <option>Learning and training</option>
+        <option>Website or app</option>
+        <option>AI and digital tools</option>
+        <option>Courses</option>
+        <option>Something else</option>
+      </select>
+
       <label htmlFor="c-msg" className="text-base font-semibold text-navy">
         What do you need made, mended or handed over?
       </label>
@@ -75,6 +87,10 @@ export default function ContactForm() {
       >
         {status === "sending" ? "Sending…" : "Send it through →"}
       </button>
+
+      <p className="m-0 text-[15px] leading-snug text-muted">
+        I&apos;ll only use your details to reply to you. See the <a href="/privacy">privacy statement</a>.
+      </p>
 
       {status === "error" && (
         <p role="alert" className="m-0 text-base text-[#A23B2A]">

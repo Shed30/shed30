@@ -22,7 +22,7 @@ const TOOLS: Tool[] = [
     num: "01",
     label: "Needs analysis",
     title: "Needs analysis",
-    icon: "/images/icons/needs.png",
+    icon: "/images/icons/needs.webp",
     what: "Finding the real problem before anyone picks a solution.",
     ld: "I look at what people need to do differently, what is stopping them and whether training is the answer. Often a job aid, mentoring, a process fix or a manager conversation works better.",
     app: "Before any build, I map who will use the tool, what they do now and where time is lost, so the app fixes the actual pain point.",
@@ -33,7 +33,7 @@ const TOOLS: Tool[] = [
     num: "02",
     label: "Instructional design",
     title: "Instructional design",
-    icon: "/images/icons/compass.png",
+    icon: "/images/icons/compass.webp",
     what: "Shaping content so people can use it at work.",
     ld: "Clear outcomes, practice that looks like the job, and scenarios built on real decisions. Content is cut back to what people need to act.",
     app: "The same thinking shapes onboarding screens, help text and in-app guidance, so people learn the tool by using it.",
@@ -44,7 +44,7 @@ const TOOLS: Tool[] = [
     num: "03",
     label: "Authoring tools",
     title: "Authoring tools",
-    icon: "/images/icons/authoring.png",
+    icon: "/images/icons/authoring.webp",
     what: "Building interactive modules people can work through on their own.",
     ld: "Self-paced modules, simulations and branching scenarios that run in an LMS or on the web, built so your team can update them later.",
     app: "When an authoring tool reaches its limits, I build the interaction as custom web code instead.",
@@ -55,7 +55,7 @@ const TOOLS: Tool[] = [
     num: "04",
     label: "LMS platforms",
     title: "LMS platforms",
-    icon: "/images/icons/lms.png",
+    icon: "/images/icons/lms.webp",
     what: "The system that delivers, tracks and reports on learning.",
     ld: "Course set-up, enrolments, completion tracking and reporting, plus fixing courses that break when platforms change.",
     app: "Where an LMS is too heavy, a lightweight learning hub can do the job, like the micro-learning platform built for Lafaek.",
@@ -66,7 +66,7 @@ const TOOLS: Tool[] = [
     num: "05",
     label: "Assessment design",
     title: "Assessment design",
-    icon: "/images/icons/assessment.png",
+    icon: "/images/icons/assessment.webp",
     what: "Checking that people can do the job, not just recall facts.",
     ld: "Assessments matched to the outcomes: scenario questions, practical tasks and workplace observation, with clear marking guides.",
     app: "Knowledge checks and feedback built into apps and learning tools, so progress is visible without extra admin.",
@@ -77,7 +77,7 @@ const TOOLS: Tool[] = [
     num: "06",
     label: "Web and app builds",
     title: "Web and app builds",
-    icon: "/images/icons/code.png",
+    icon: "/images/icons/code.webp",
     what: "Custom tools built around how your team works.",
     ld: "Learning hubs, interactive resources, games and booking or tracking tools that sit alongside your training.",
     app: "Fast, modern web apps with simple admin screens, so your staff can run and update them after handover.",
@@ -88,7 +88,7 @@ const TOOLS: Tool[] = [
     num: "07",
     label: "Video and media",
     title: "Video and media",
-    icon: "/images/icons/video.png",
+    icon: "/images/icons/video.webp",
     what: "Showing what good looks like, and what happens when it goes wrong.",
     ld: "Scenario filming, explainer videos and branching video, where each choice plays out, like the Consequence ethics lab.",
     app: "Short walkthrough videos and visual guides that show staff how to use a new tool.",
@@ -99,7 +99,7 @@ const TOOLS: Tool[] = [
     num: "08",
     label: "Facilitation",
     title: "Facilitation",
-    icon: "/images/icons/facilitation.png",
+    icon: "/images/icons/facilitation.webp",
     what: "Running sessions where people practise, discuss and leave ready to act.",
     ld: "Workshops, train-the-trainer sessions and live online sessions, with facilitator guides so your own people can run them next time.",
     app: "Handover training at the end of every build, so your team owns the tool.",
@@ -110,7 +110,7 @@ const TOOLS: Tool[] = [
     num: "09",
     label: "Transfer of learning",
     title: "Transfer of learning",
-    icon: "/images/icons/transfer.png",
+    icon: "/images/icons/transfer.webp",
     what: "Making sure training changes what people do back at work.",
     ld: "Before training, the manager and staff member agree what should change and check that training is the right fix. Afterwards, follow-ups show what is being used and what is getting in the way.",
     app: "A tool in development runs this cycle for you: goals set before training, check-ins after, and AI that turns training notes into a transfer pack for the team.",
@@ -121,7 +121,7 @@ const TOOLS: Tool[] = [
     num: "10",
     label: "AI",
     title: "AI, one tool among many",
-    icon: "/images/icons/ai.png",
+    icon: "/images/icons/ai.webp",
     highlight: true,
     what: "Never used on its own. Every AI output is checked by a person for human intent and purpose.",
     ld: "AI-assisted drafting, feedback and adaptive pathways, each reviewed before it reaches a learner. I also help your staff use the AI tools your organisation has approved, as in the SAGE and PACE courses.",
@@ -162,14 +162,14 @@ export default function ToolShed() {
 
   return (
     <section id="shed" className="relative mx-auto max-w-[1200px] px-3.5 pb-20 md:px-8">
-      <img
-        src="/images/props/ruler.png"
+      <img loading="lazy" width={560} height={400}
+        src="/images/props/ruler.webp"
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute -left-[250px] top-10 z-[2] hidden w-[380px] -rotate-[69deg] min-[821px]:block"
       />
-      <img
-        src="/images/props/leaves.png"
+      <img loading="lazy" width={560} height={400}
+        src="/images/props/leaves.webp"
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute -right-[70px] -top-[58px] z-[2] hidden w-[160px] rotate-[18deg] min-[821px]:block"
@@ -177,10 +177,11 @@ export default function ToolShed() {
 
       <div className="pegboard flex flex-wrap items-center gap-7 rounded-[10px] px-[18px] py-9 text-[#E9EEF1] shadow-[0_14px_32px_rgba(25,59,85,0.18)] md:gap-11 md:px-12 md:py-14">
         <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-3.5">
-          <SectionLabel light>03 / Inside the toolshed</SectionLabel>
+          <SectionLabel light>03 / The toolshed</SectionLabel>
           <h2 className="m-0 text-[29px] leading-[1.15] font-extrabold text-cream md:text-[40px] md:leading-[1.1]">
             Every tool has its hook.
           </h2>
+          <p className="m-0 font-display text-[17px] font-semibold text-teal-pale">Methods, tools and technologies</p>
           <PencilUnderline width={200} color="#4FC1BC" />
           <p className="m-0 text-[17px] text-[#C9D6DD]">
             Every project gets the tools that suit the job. AI is useful and I use it well. It&apos;s one tool on the
@@ -211,7 +212,7 @@ export default function ToolShed() {
                   aria-hidden="true"
                   className="absolute -top-[7px] h-3 w-3 rounded-full border-2 border-brass bg-brass-light"
                 />
-                <img src={t.icon} alt="" aria-hidden="true" className="block h-[46px] w-[46px] object-contain" />
+                <img loading="lazy" width={54} height={54} src={t.icon} alt="" aria-hidden="true" className="block h-[46px] w-[46px] object-contain" />
                 <span className="font-display text-[15px] leading-tight font-bold">{t.label}</span>
                 {t.highlight && <span className="text-[13px] leading-[1.2] text-teal-deeper">One tool among many</span>}
               </button>
