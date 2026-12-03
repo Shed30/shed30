@@ -39,8 +39,29 @@ export default function Examples() {
 
         <ExampleGallery />
 
+        {/* Site Starter */}
+        <section className="sheet mt-16 rotate-[0.3deg] px-6 py-9 md:px-12">
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            <div className="max-w-[620px]">
+              <h2 className="m-0 text-[26px] leading-tight font-extrabold text-navy md:text-[32px]">
+                Want a website like one of these?
+              </h2>
+              <p className="mt-2 mb-0">
+                Use the Site Starter to pick a design and colours, add your logo and photos, and get an instant quote.
+                Starter sites from $500.
+              </p>
+            </div>
+            <a
+              href="/site-starter"
+              className="rounded-md bg-teal-dark px-6 py-3.5 font-display font-bold text-cream no-underline hover:text-cream"
+            >
+              Start your website →
+            </a>
+          </div>
+        </section>
+
         {/* Closing note */}
-        <section className="sheet mt-16 -rotate-[0.3deg] px-6 py-9 md:px-12">
+        <section className="sheet mt-10 -rotate-[0.3deg] px-6 py-9 md:px-12">
           <div className="flex flex-wrap items-center justify-between gap-6">
             <div className="max-w-[620px]">
               <h2 className="m-0 text-[26px] leading-tight font-extrabold text-navy md:text-[32px]">

@@ -2,7 +2,7 @@
 <html lang="en">
   <head><meta charset="utf-8"><title>Forms</title></head>
   <body>
-    <!-- Netlify reads this file at deploy time to set up the contact and Design Studio waitlist forms. Do not delete it. -->
+    <!-- Netlify reads this file at deploy time to set up the site's forms. Do not delete it. -->
     <form name="contact" data-netlify="true" netlify-honeypot="bot-field" hidden>
       <input type="hidden" name="form-name" value="contact" />
       <input name="bot-field" />
@@ -16,6 +16,52 @@
       <input name="bot-field" />
       <input type="email" name="email" />
       <input type="text" name="role" />
+    </form>
+    <!-- Site Starter wizard at /site-starter. Every field the wizard sends must be listed here. -->
+    <form name="site-starter" data-netlify="true" netlify-honeypot="bot-field" enctype="multipart/form-data" hidden>
+      <input type="hidden" name="form-name" value="site-starter" />
+      <input name="bot-field" />
+      <input type="text" name="name" />
+      <input type="email" name="email" />
+      <input type="tel" name="phone" />
+      <input type="text" name="business" />
+      <input type="text" name="location" />
+      <textarea name="what-you-do"></textarea>
+      <input type="text" name="customers" />
+      <input type="text" name="main-action" />
+      <textarea name="sites-you-like"></textarea>
+      <input type="text" name="template" />
+      <input type="text" name="palette" />
+      <input type="text" name="brand-colours" />
+      <input type="text" name="logo-choice" />
+      <textarea name="logo-notes"></textarea>
+      <input type="text" name="domain" />
+      <input type="text" name="hosting" />
+      <input type="text" name="care-plan" />
+      <input type="text" name="extra-pages" />
+      <input type="text" name="other-pages-count" />
+      <input type="text" name="features" />
+      <input type="text" name="other-feature" />
+      <input type="text" name="image-rights" />
+      <input type="text" name="image-notes" />
+      <textarea name="quote"></textarea>
+      <input type="text" name="quote-total" />
+      <input type="text" name="care-plan-monthly" />
+      <input type="text" name="home-headline" />
+      <textarea name="about-text"></textarea>
+      <textarea name="services-text"></textarea>
+      <textarea name="contact-details"></textarea>
+      <textarea name="page-words"></textarea>
+      <input type="file" name="content-doc" />
+      <input type="file" name="logo" />
+      <input type="file" name="image1" />
+      <input type="file" name="image2" />
+      <input type="file" name="image3" />
+      <input type="file" name="image4" />
+      <input type="file" name="image5" />
+      <input type="file" name="image6" />
+      <input type="file" name="image7" />
+      <input type="file" name="image8" />
     </form>
   </body>
 </html>
