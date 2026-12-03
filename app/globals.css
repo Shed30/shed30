@@ -24,6 +24,11 @@
   --font-body: "Source Sans 3", system-ui, sans-serif;
   --font-hand: "Caveat", cursive;
   --font-mono: "Courier New", monospace;
+
+  /* Fonts used by the sample sites on the Examples page */
+  --font-script: "Great Vibes", cursive;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-round: "Fredoka", system-ui, sans-serif;
 }
 
 @layer base {

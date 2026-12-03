@@ -512,6 +512,12 @@ export default function Home() {
               >
                 See all 14 projects →
               </a>
+              <a
+                href="/examples"
+                className="inline-block rotate-[2deg] rounded-[50%] border-2 border-navy px-7 py-1.5 font-hand text-[27px] font-semibold text-navy no-underline"
+              >
+                Browse sample builds →
+              </a>
               <svg
                 aria-hidden="true"
                 width="560"

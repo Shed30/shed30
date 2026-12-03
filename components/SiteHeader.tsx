@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 export const NAV_LINKS: [string, string][] = [
   ["/#make", "What I make"],
   ["/#work", "Workbench"],
+  ["/examples", "Examples"],
   ["/#shed", "The toolshed"],
   ["/#studio", "Design Studio"],
   ["/#courses", "Courses"],
