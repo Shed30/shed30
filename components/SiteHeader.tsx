@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LEARN_URL } from "@/lib/links";
 
 // Links start with "/" so they also work from the privacy and 404 pages.
 export const NAV_LINKS: [string, string][] = [
   ["/#make", "What I make"],
   ["/#work", "Workbench"],
-  ["/examples", "Examples"],
   ["/#shed", "The toolshed"],
   ["/#studio", "Design Studio"],
-  ["/#courses", "Courses"],
+  [LEARN_URL, "Learn"],
   ["/#how", "How I work"],
   ["/#about", "About"],
 ];

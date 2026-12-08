@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   EXTRA_PAGE_IDEAS,
   FIXED_FEATURES,
@@ -13,7 +14,8 @@ import {
 } from "@/lib/site-starter/options";
 import { PRICES, buildQuote, money, type Quote } from "@/lib/site-starter/pricing";
 import { shrinkImage } from "@/lib/site-starter/shrinkImage";
-import SitePreview, { type Service } from "./SitePreview";
+import SitePreview, { type Banner, type Service } from "./SitePreview";
+import PrivacyText from "@/components/PrivacyText";
 
 type Answers = {
   name: string;
@@ -49,8 +51,17 @@ type Answers = {
   pageTexts: Record<string, string>;
   imageRights: boolean;
   imageNotes: string;
+  // Picture choice for each page: "" lets the wizard choose, "make" asks Cheryl to make one,
+  // "none" leaves the page without one, anything else is a photo id.
+  pagePictures: Record<string, string>;
   consent: boolean;
 };
+
+// A photo the client has added. The id keeps page choices pointing at the right photo when the order changes.
+type Pic = { id: string; file: File };
+
+// What each page ends up showing.
+type PagePick = { kind: "photo"; id: string } | { kind: "make" } | { kind: "none" };
 
 const EMPTY: Answers = {
   name: "",
@@ -90,6 +101,7 @@ const EMPTY: Answers = {
   pageTexts: {},
   imageRights: false,
   imageNotes: "",
+  pagePictures: {},
   consent: false,
 };
 
@@ -121,7 +133,17 @@ const label = "text-base font-semibold text-navy";
 const hint = "m-0 text-[15px] leading-snug text-muted";
 const optional = <span className="font-normal text-muted">(optional)</span>;
 
-function Field({ id, text, children, note }: { id: string; text: React.ReactNode; children: React.ReactNode; note?: string }) {
+function Field({
+  id,
+  text,
+  children,
+  note,
+}: {
+  id: string;
+  text: React.ReactNode;
+  children: React.ReactNode;
+  note?: string;
+}) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className={label}>
@@ -154,7 +176,14 @@ function Choice({
         checked ? "border-teal ring-2 ring-teal/40" : "border-[#AEB6BA]"
       }`}
     >
-      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="mt-1.5 accent-teal" />
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={onChange}
+        className="mt-1.5 accent-teal"
+      />
       <span>
         <span className="block font-semibold text-navy">{title}</span>
         {text && <span className="block text-[15px] leading-snug text-muted">{text}</span>}
@@ -163,7 +192,15 @@ function Choice({
   );
 }
 
-function Tick({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
+function Tick({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  children: React.ReactNode;
+}) {
   return (
     <label className="flex cursor-pointer items-start gap-3">
       <input
@@ -186,7 +223,11 @@ function QuoteTable({ quote }: { quote: Quote }) {
             <div className="flex items-start justify-between gap-4">
               <span className="font-semibold text-navy">{l.label}</span>
               <span className="shrink-0 font-display font-bold text-navy">
-                {l.amount === null ? <span className="text-[15px] font-semibold text-brass">To confirm</span> : money(l.amount)}
+                {l.amount === null ? (
+                  <span className="text-[15px] font-semibold text-brass-dark">To confirm</span>
+                ) : (
+                  money(l.amount)
+                )}
               </span>
             </div>
             {l.note && <p className="m-0 mt-1 text-[15px] leading-snug text-muted">{l.note}</p>}
@@ -200,7 +241,9 @@ function QuoteTable({ quote }: { quote: Quote }) {
         <span className="font-display text-2xl font-extrabold text-navy">${quote.total.toLocaleString("en-NZ")}</span>
       </div>
       {quote.hasToConfirm && (
-        <p className={hint}>Items marked &ldquo;To confirm&rdquo; are priced by Cheryl after she looks at what you need.</p>
+        <p className={hint}>
+          Items marked &ldquo;To confirm&rdquo; are priced by Cheryl after she looks at what you need.
+        </p>
       )}
       {quote.monthly > 0 && (
         <p className="m-0 text-base">
@@ -219,7 +262,10 @@ export default function SiteStarterWizard() {
   const [step, setStep] = useState(0);
   const [a, setA] = useState<Answers>(EMPTY);
   const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [images, setImages] = useState<File[]>([]);
+  const [images, setImages] = useState<Pic[]>([]);
+  const [showPrivacy, setShowPrivacy] = useState(false);
+  const closePrivacy = useCallback(() => setShowPrivacy(false), []);
+  const picCount = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState<Status>("idle");
@@ -235,7 +281,10 @@ export default function SiteStarterWizard() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved) as { step?: number; answers?: Partial<Answers> };
+        const parsed = JSON.parse(saved) as {
+          step?: number;
+          answers?: Partial<Answers>;
+        };
         setA({ ...EMPTY, ...parsed.answers, consent: false });
         if (typeof parsed.step === "number") setStep(Math.min(Math.max(parsed.step, 0), STEPS.length - 1));
       }
@@ -263,6 +312,40 @@ export default function SiteStarterWizard() {
     headingRef.current?.focus();
   }, [step]);
 
+  // Pages that can have their own banner picture, in menu order.
+  const bannerPages = useMemo(
+    () => [
+      "Home",
+      "About",
+      "Services",
+      ...a.extraPages,
+      ...a.otherPagesNames
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean),
+      "Contact",
+    ],
+    [a.extraPages, a.otherPagesNames],
+  );
+
+  // Work out the picture for every page. Choices the client made come first. Pages left on
+  // "Choose for me" take the next unused photo in order (Contact stays plain unless they pick one).
+  const picks = useMemo(() => {
+    const ids = new Set(images.map((pic) => pic.id));
+    const chosen = new Set(Object.values(a.pagePictures).filter((v) => ids.has(v)));
+    const spare = images.map((pic) => pic.id).filter((id) => !chosen.has(id));
+    const out: Record<string, PagePick> = {};
+    for (const pg of bannerPages) {
+      const v = a.pagePictures[pg] ?? "";
+      if (v === "make") out[pg] = { kind: "make" };
+      else if (v === "none") out[pg] = { kind: "none" };
+      else if (ids.has(v)) out[pg] = { kind: "photo", id: v };
+      else if (pg !== "Contact" && spare.length) out[pg] = { kind: "photo", id: spare.shift() as string };
+      else out[pg] = { kind: "none" };
+    }
+    return out;
+  }, [images, a.pagePictures, bannerPages]);
+
   const quote = useMemo(
     () =>
       buildQuote({
@@ -274,17 +357,27 @@ export default function SiteStarterWizard() {
         domain: a.domain,
         hosting: a.hosting,
         carePlan: a.carePlan,
+        bannersMade: bannerPages.filter((pg) => picks[pg]?.kind === "make"),
       }),
-    [a],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [a, picks],
   );
 
-  const previews = useMemo(() => images.map((f) => URL.createObjectURL(f)), [images]);
-  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
+  // A web address for each photo so it can be shown on screen.
+  const photoUrls = useMemo(
+    () => Object.fromEntries(images.map((pic) => [pic.id, URL.createObjectURL(pic.file)])) as Record<string, string>,
+    [images],
+  );
+  useEffect(() => () => Object.values(photoUrls).forEach((u) => URL.revokeObjectURL(u)), [photoUrls]);
+  const photoNumber = (id: string) => images.findIndex((pic) => pic.id === id) + 1;
 
   const logoUrl = useMemo(() => (logoFile ? URL.createObjectURL(logoFile) : undefined), [logoFile]);
-  useEffect(() => () => {
-    if (logoUrl) URL.revokeObjectURL(logoUrl);
-  }, [logoUrl]);
+  useEffect(
+    () => () => {
+      if (logoUrl) URL.revokeObjectURL(logoUrl);
+    },
+    [logoUrl],
+  );
 
   // Menu items for the rough preview, from the pages and features they've chosen.
   const previewPages = useMemo(() => {
@@ -341,7 +434,15 @@ export default function SiteStarterWizard() {
         whatYouDo={a.whatYouDo}
         mainAction={a.mainAction}
         logoUrl={a.logo === "have" ? logoUrl : undefined}
-        photos={previews}
+        photos={images.map((pic) => photoUrls[pic.id])}
+        banners={Object.fromEntries(
+          bannerPages.map((pg): [string, Banner] => {
+            const pick = picks[pg];
+            if (pick?.kind === "photo") return [pg, { src: photoUrls[pick.id] }];
+            if (pick?.kind === "make") return [pg, { make: true }];
+            return [pg, {}];
+          }),
+        )}
         pages={previewPages}
         domain={a.domain === "have" ? a.domainName : ""}
       />
@@ -373,8 +474,10 @@ export default function SiteStarterWizard() {
     if (name === "Pick a design" && !a.template) return "Please pick a design to start from.";
     if (name === "Colours" && !a.palette) return "Please pick a colour palette.";
     if (name === "Logo" && a.logo === "have" && !logoFile) return "Please upload your logo, or choose another option.";
-    if (name === "Photos" && images.length > 0 && !a.imageRights) return "Please confirm you have the right to use these photos.";
-    if (name === "Check and send" && !a.consent) return "Please tick the box to say you've read how your information is used.";
+    if (name === "Photos" && images.length > 0 && !a.imageRights)
+      return "Please confirm you have the right to use these photos.";
+    if (name === "Check and send" && !a.consent)
+      return "Please tick the box to say you've read how your information is used.";
     return "";
   }
 
@@ -419,11 +522,16 @@ export default function SiteStarterWizard() {
     const widths = await Promise.all(picked.map((f) => photoWidth(f)));
     const small = picked.filter((_, i) => widths[i] > 0 && widths[i] < SMALL_PHOTO_PX).map((f) => f.name);
     const shrunk = await Promise.all(picked.map((f) => shrinkImage(f)));
-    setImages((prev) => [...prev, ...shrunk].slice(0, MAX_IMAGES));
+    const added = shrunk.map((file) => {
+      picCount.current += 1;
+      return { id: `photo-${Date.now()}-${picCount.current}`, file };
+    });
+    setImages((prev) => [...prev, ...added].slice(0, MAX_IMAGES));
 
     const problems: string[] = [];
     if (tooBig.length) problems.push(`Too big to add (over 20 MB): ${tooBig.map((f) => f.name).join(", ")}.`);
-    if (all.length - tooBig.length > room) problems.push(`You can add up to ${MAX_IMAGES} photos. Extra ones weren't added.`);
+    if (all.length - tooBig.length > room)
+      problems.push(`You can add up to ${MAX_IMAGES} photos. Extra ones weren't added.`);
     setError(problems.join(" "));
     if (small.length)
       setPhotoNote(
@@ -432,11 +540,50 @@ export default function SiteStarterWizard() {
     setBusy(false);
   }
 
+  function movePhoto(i: number, by: -1 | 1) {
+    setImages((prev) => {
+      const j = i + by;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  }
+
+  function removePhoto(id: string) {
+    setImages((prev) => prev.filter((pic) => pic.id !== id));
+    // Any page that was set to this photo goes back to "Choose for me".
+    setA((prev) => ({
+      ...prev,
+      pagePictures: Object.fromEntries(Object.entries(prev.pagePictures).filter(([, v]) => v !== id)),
+    }));
+  }
+
+  function setPagePicture(page: string, value: string) {
+    setA((prev) => ({
+      ...prev,
+      pagePictures: { ...prev.pagePictures, [page]: value },
+    }));
+  }
+
+  // Short description of a page's picture, for the review list and the email to Cheryl.
+  function describePick(pg: string) {
+    const pick = picks[pg];
+    if (pick?.kind === "photo") {
+      const pic = images.find((x) => x.id === pick.id);
+      return `Photo ${photoNumber(pick.id)}${pic ? ` (${pic.file.name})` : ""}`;
+    }
+    if (pick?.kind === "make") return `Make me one ($${PRICES.bannerDesign})`;
+    return "No picture";
+  }
+
   function addDoc(files: FileList | null) {
     const f = files?.[0];
     if (!f) return;
     if (f.size > MAX_DOC_BYTES) {
-      setError("That document is over 2 MB. Please save a smaller copy (without photos), or email it to cheryl@shed30.com.");
+      setError(
+        "That document is over 2 MB. Please save a smaller copy (without photos), or email it to cheryl@shed30.com.",
+      );
       return;
     }
     setError("");
@@ -444,7 +591,10 @@ export default function SiteStarterWizard() {
   }
 
   function setService(i: number, key: keyof Service, value: string) {
-    setA((prev) => ({ ...prev, services: prev.services.map((sv, j) => (j === i ? { ...sv, [key]: value } : sv)) }));
+    setA((prev) => ({
+      ...prev,
+      services: prev.services.map((sv, j) => (j === i ? { ...sv, [key]: value } : sv)),
+    }));
   }
 
   async function addLogo(files: FileList | null) {
@@ -465,7 +615,11 @@ export default function SiteStarterWizard() {
     setError(problem);
     if (problem) return;
 
-    const uploads = [...images, ...(logoFile && a.logo === "have" ? [logoFile] : []), ...(contentDoc ? [contentDoc] : [])];
+    const uploads = [
+      ...images.map((pic) => pic.file),
+      ...(logoFile && a.logo === "have" ? [logoFile] : []),
+      ...(contentDoc ? [contentDoc] : []),
+    ];
     const totalBytes = uploads.reduce((sum, f) => sum + f.size, 0);
     if (totalBytes > MAX_UPLOAD_BYTES) {
       setError("Your photos are too large to send together. Please remove one or two and try again.");
@@ -493,12 +647,24 @@ export default function SiteStarterWizard() {
     fd.append("template", template ? `${template.name} (${template.site})` : a.template);
     fd.append(
       "palette",
-      palette ? `${palette.name}: main ${palette.main}, accent ${palette.accent}, background ${palette.background}` : a.palette,
+      palette
+        ? `${palette.name}: main ${palette.main}, accent ${palette.accent}, background ${palette.background}`
+        : a.palette,
     );
     fd.append("brand-colours", a.brandColours);
-    fd.append("logo-choice", { have: "Has a logo (attached)", text: "Text logo for now", design: "Wants a logo designed" }[a.logo]);
+    fd.append(
+      "logo-choice",
+      {
+        have: "Has a logo (attached)",
+        text: "Text logo for now",
+        design: "Wants a logo designed",
+      }[a.logo],
+    );
     fd.append("logo-notes", a.logoNotes);
-    fd.append("domain", `${{ have: "Has a domain", need: "Needs a domain", unsure: "Not sure" }[a.domain]}${a.domainName ? `: ${a.domainName}` : ""}`);
+    fd.append(
+      "domain",
+      `${{ have: "Has a domain", need: "Needs a domain", unsure: "Not sure" }[a.domain]}${a.domainName ? `: ${a.domainName}` : ""}`,
+    );
     fd.append("hosting", { have: "Has hosting", need: "Needs hosting", unsure: "Not sure" }[a.hosting]);
     fd.append("care-plan", a.carePlan ? "Yes" : "No");
     fd.append("extra-pages", [...a.extraPages, a.otherPagesNames.trim()].filter(Boolean).join(", "));
@@ -513,6 +679,7 @@ export default function SiteStarterWizard() {
     fd.append("other-feature", a.otherFeature);
     fd.append("image-rights", a.imageRights ? "Confirmed" : "No photos sent");
     fd.append("image-notes", a.imageNotes);
+    fd.append("page-pictures", bannerPages.map((pg) => `${pg}: ${describePick(pg)}`).join("\n"));
     fd.append("home-headline", a.headline);
     fd.append("about-text", a.aboutText);
     fd.append(
@@ -545,12 +712,13 @@ export default function SiteStarterWizard() {
     fd.append("quote-total", `$${quote.total}${quote.hasToConfirm ? " plus items to confirm" : ""}`);
     fd.append("care-plan-monthly", quote.monthly ? `$${quote.monthly} a month` : "None");
     if (logoFile && a.logo === "have") fd.append("logo", logoFile, logoFile.name);
-    images.forEach((f, i) => fd.append(`image${i + 1}`, f, f.name));
+    images.forEach((pic, i) => fd.append(`image${i + 1}`, pic.file, pic.file.name));
 
     try {
       // No Content-Type header: the browser sets the right one for file uploads.
       const res = await fetch("/__forms.html", { method: "POST", body: fd });
       if (!res.ok) throw new Error(String(res.status));
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") throw new Error("preview");
       setStatus("sent");
       try {
         localStorage.removeItem(STORAGE_KEY);
@@ -585,13 +753,17 @@ export default function SiteStarterWizard() {
         <p className="m-0">Here&apos;s what happens next:</p>
         <ol className="m-0 flex flex-col gap-2 pl-5">
           <li>I&apos;ll look over your answers and photos and reply within two working days.</li>
-          <li>I&apos;ll confirm the price, including anything marked &ldquo;to confirm&rdquo;, and ask any questions.</li>
-          <li>Once you&apos;re happy, you pay a {Math.round(PRICES.depositRate * 100)}% deposit and I start building.</li>
+          <li>
+            I&apos;ll confirm the price, including anything marked &ldquo;to confirm&rdquo;, and ask any questions.
+          </li>
+          <li>
+            Once you&apos;re happy, you pay a {Math.round(PRICES.depositRate * 100)}% deposit and I start building.
+          </li>
           <li>You check the site, we make one round of changes, then it goes live and I show you how to run it.</li>
         </ol>
         <p className="m-0">
-          A copy of your answers has come to me at <a href="mailto:cheryl@shed30.com">cheryl@shed30.com</a>. If you think
-          of something else, just email me.
+          A copy of your answers has come to me at <a href="mailto:cheryl@shed30.com">cheryl@shed30.com</a>. If you
+          think of something else, just email me.
         </p>
         <p className="m-0 -rotate-2 font-hand text-[28px] text-teal-dark">Cheryl</p>
       </div>
@@ -602,7 +774,13 @@ export default function SiteStarterWizard() {
     // 0. About you
     <div key="you" className="flex flex-col gap-5">
       <Field id="ss-name" text="Your name">
-        <input id="ss-name" className={input} autoComplete="name" value={a.name} onChange={(e) => set("name", e.target.value)} />
+        <input
+          id="ss-name"
+          className={input}
+          autoComplete="name"
+          value={a.name}
+          onChange={(e) => set("name", e.target.value)}
+        />
       </Field>
       <Field id="ss-email" text="Email">
         <input
@@ -615,7 +793,14 @@ export default function SiteStarterWizard() {
         />
       </Field>
       <Field id="ss-phone" text={<>Phone {optional}</>}>
-        <input id="ss-phone" type="tel" className={input} autoComplete="tel" value={a.phone} onChange={(e) => set("phone", e.target.value)} />
+        <input
+          id="ss-phone"
+          type="tel"
+          className={input}
+          autoComplete="tel"
+          value={a.phone}
+          onChange={(e) => set("phone", e.target.value)}
+        />
       </Field>
       <Field id="ss-business" text="Business name">
         <input
@@ -627,28 +812,65 @@ export default function SiteStarterWizard() {
         />
       </Field>
       <Field id="ss-location" text={<>Town or region {optional}</>}>
-        <input id="ss-location" className={input} value={a.location} onChange={(e) => set("location", e.target.value)} />
+        <input
+          id="ss-location"
+          className={input}
+          value={a.location}
+          onChange={(e) => set("location", e.target.value)}
+        />
       </Field>
     </div>,
 
     // 1. Your business
     <div key="business" className="flex flex-col gap-5">
-      <Field id="ss-what" text="What does your business do?" note="A few sentences is plenty. Write it the way you'd explain it to a customer.">
-        <textarea id="ss-what" rows={4} className={`${input} resize-y`} value={a.whatYouDo} onChange={(e) => set("whatYouDo", e.target.value)} />
+      <Field
+        id="ss-what"
+        text="What does your business do?"
+        note="A few sentences is plenty. Write it the way you'd explain it to a customer."
+      >
+        <textarea
+          id="ss-what"
+          rows={4}
+          className={`${input} resize-y`}
+          value={a.whatYouDo}
+          onChange={(e) => set("whatYouDo", e.target.value)}
+        />
       </Field>
       <Field id="ss-customers" text={<>Who are your customers? {optional}</>}>
-        <input id="ss-customers" className={input} value={a.customers} onChange={(e) => set("customers", e.target.value)} />
+        <input
+          id="ss-customers"
+          className={input}
+          value={a.customers}
+          onChange={(e) => set("customers", e.target.value)}
+        />
       </Field>
       <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
         <legend className={`${label} mb-2`}>What do you most want visitors to do?</legend>
         <div className="grid gap-2.5 sm:grid-cols-2">
           {MAIN_ACTIONS.map((m) => (
-            <Choice key={m} name="ss-action" value={m} title={m} checked={a.mainAction === m} onChange={() => set("mainAction", m)} />
+            <Choice
+              key={m}
+              name="ss-action"
+              value={m}
+              title={m}
+              checked={a.mainAction === m}
+              onChange={() => set("mainAction", m)}
+            />
           ))}
         </div>
       </fieldset>
-      <Field id="ss-like" text={<>Any websites you like? {optional}</>} note="Links or names, and what you like about them.">
-        <textarea id="ss-like" rows={2} className={`${input} resize-y`} value={a.sitesYouLike} onChange={(e) => set("sitesYouLike", e.target.value)} />
+      <Field
+        id="ss-like"
+        text={<>Any websites you like? {optional}</>}
+        note="Links or names, and what you like about them."
+      >
+        <textarea
+          id="ss-like"
+          rows={2}
+          className={`${input} resize-y`}
+          value={a.sitesYouLike}
+          onChange={(e) => set("sitesYouLike", e.target.value)}
+        />
       </Field>
     </div>,
 
@@ -656,8 +878,8 @@ export default function SiteStarterWizard() {
     <fieldset key="design" className="m-0 border-0 p-0">
       <legend className="sr-only">Pick a design to start from</legend>
       <p className="mt-0 mb-4">
-        Each design is a starting point. Your words, photos, colours and logo go into it, and the layout can be
-        adjusted to suit you.
+        Each design is a starting point. Your words, photos, colours and logo go into it, and the layout can be adjusted
+        to suit you.
       </p>
       <div className="grid gap-5 sm:grid-cols-2">
         {TEMPLATES.map((t) => {
@@ -668,9 +890,23 @@ export default function SiteStarterWizard() {
               className={`flex flex-col overflow-hidden rounded-md border bg-white ${on ? "border-teal ring-2 ring-teal/40" : "border-[#AEB6BA]"}`}
             >
               <label className="flex cursor-pointer flex-col">
-                <img src={t.image} alt="" width={700} height={440} loading="lazy" className="block aspect-[16/10] h-auto w-full object-cover object-top" />
+                <img
+                  src={t.image}
+                  alt=""
+                  width={700}
+                  height={440}
+                  loading="lazy"
+                  className="block aspect-[16/10] h-auto w-full object-cover object-top"
+                />
                 <span className="flex items-start gap-3 px-4 pt-3">
-                  <input type="radio" name="ss-template" value={t.id} checked={on} onChange={() => set("template", t.id)} className="mt-1.5 accent-teal" />
+                  <input
+                    type="radio"
+                    name="ss-template"
+                    value={t.id}
+                    checked={on}
+                    onChange={() => set("template", t.id)}
+                    className="mt-1.5 accent-teal"
+                  />
                   <span>
                     <span className="block font-display text-lg font-bold text-navy">{t.name}</span>
                     <span className="block text-[15px] leading-snug">{t.style}</span>
@@ -678,8 +914,14 @@ export default function SiteStarterWizard() {
                   </span>
                 </span>
               </label>
-              <a href={t.site} target="_blank" rel="noopener" className="px-4 pt-1 pb-3 pl-11 text-[15px] font-semibold">
-                View the sample site<span className="sr-only"> for {t.name} (opens in a new tab)</span> ↗
+              <a
+                href={t.site}
+                target="_blank"
+                rel="noopener"
+                className="px-4 pt-1 pb-3 pl-11 text-[15px] font-semibold"
+              >
+                View the sample site
+                <span className="sr-only"> for {t.name} (opens in a new tab)</span> ↗
               </a>
             </div>
           );
@@ -700,17 +942,31 @@ export default function SiteStarterWizard() {
                 className={`flex cursor-pointer flex-col gap-3 rounded-md border bg-white p-3 ${on ? "border-teal ring-2 ring-teal/40" : "border-[#AEB6BA]"}`}
               >
                 <span className="flex items-center gap-3">
-                  <input type="radio" name="ss-palette" value={p.id} checked={on} onChange={() => set("palette", p.id)} className="accent-teal" />
+                  <input
+                    type="radio"
+                    name="ss-palette"
+                    value={p.id}
+                    checked={on}
+                    onChange={() => set("palette", p.id)}
+                    className="accent-teal"
+                  />
                   <span className="font-semibold text-navy">{p.name}</span>
                 </span>
-                <span aria-hidden="true" className="block rounded border border-black/10 p-3" style={{ background: p.background }}>
+                <span
+                  aria-hidden="true"
+                  className="block rounded border border-black/10 p-3"
+                  style={{ background: p.background }}
+                >
                   <span className="block font-display text-[17px] font-extrabold" style={{ color: p.main }}>
                     Your business name
                   </span>
                   <span className="mt-1 block text-[14px] leading-snug" style={{ color: p.text }}>
                     A short line about what you do.
                   </span>
-                  <span className="mt-2 inline-block rounded px-3 py-1 text-[13px] font-bold text-white" style={{ background: p.accent }}>
+                  <span
+                    className="mt-2 inline-block rounded px-3 py-1 text-[13px] font-bold text-white"
+                    style={{ background: p.accent }}
+                  >
                     Get in touch
                   </span>
                 </span>
@@ -724,7 +980,12 @@ export default function SiteStarterWizard() {
         text={<>Already have brand colours? {optional}</>}
         note="Tell me them here (colour names or codes) and I'll use them instead."
       >
-        <input id="ss-brand" className={input} value={a.brandColours} onChange={(e) => set("brandColours", e.target.value)} />
+        <input
+          id="ss-brand"
+          className={input}
+          value={a.brandColours}
+          onChange={(e) => set("brandColours", e.target.value)}
+        />
       </Field>
     </div>,
 
@@ -732,7 +993,14 @@ export default function SiteStarterWizard() {
     <div key="logo" className="flex flex-col gap-5">
       <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
         <legend className="sr-only">Your logo</legend>
-        <Choice name="ss-logo" value="have" title="I have a logo" text="Upload it below." checked={a.logo === "have"} onChange={() => set("logo", "have")} />
+        <Choice
+          name="ss-logo"
+          value="have"
+          title="I have a logo"
+          text="Upload it below."
+          checked={a.logo === "have"}
+          onChange={() => set("logo", "have")}
+        />
         <Choice
           name="ss-logo"
           value="text"
@@ -751,7 +1019,11 @@ export default function SiteStarterWizard() {
         />
       </fieldset>
       {a.logo === "have" && (
-        <Field id="ss-logofile" text="Upload your logo" note="PNG, JPG or SVG, under 5 MB. A PNG with a see-through background works best, at least 500 pixels wide.">
+        <Field
+          id="ss-logofile"
+          text="Upload your logo"
+          note="PNG, JPG or SVG, under 5 MB. A PNG with a see-through background works best, at least 500 pixels wide."
+        >
           <input
             id="ss-logofile"
             type="file"
@@ -764,7 +1036,13 @@ export default function SiteStarterWizard() {
       )}
       {a.logo === "design" && (
         <Field id="ss-lognotes" text={<>Any ideas for the logo? {optional}</>}>
-          <textarea id="ss-lognotes" rows={3} className={`${input} resize-y`} value={a.logoNotes} onChange={(e) => set("logoNotes", e.target.value)} />
+          <textarea
+            id="ss-lognotes"
+            rows={3}
+            className={`${input} resize-y`}
+            value={a.logoNotes}
+            onChange={(e) => set("logoNotes", e.target.value)}
+          />
         </Field>
       )}
     </div>,
@@ -772,12 +1050,18 @@ export default function SiteStarterWizard() {
     // 5. Domain and hosting
     <div key="domain" className="flex flex-col gap-6">
       <p className="m-0">
-        Your domain is your web address, like yourbusiness.co.nz. Hosting is where the website lives so people can
-        visit it.
+        Your domain is your web address, like yourbusiness.co.nz. Hosting is where the website lives so people can visit
+        it.
       </p>
       <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
         <legend className={`${label} mb-2`}>Do you have a domain?</legend>
-        <Choice name="ss-domain" value="have" title="Yes, I have one" checked={a.domain === "have"} onChange={() => set("domain", "have")} />
+        <Choice
+          name="ss-domain"
+          value="have"
+          title="Yes, I have one"
+          checked={a.domain === "have"}
+          onChange={() => set("domain", "have")}
+        />
         <Choice
           name="ss-domain"
           value="need"
@@ -786,11 +1070,29 @@ export default function SiteStarterWizard() {
           checked={a.domain === "need"}
           onChange={() => set("domain", "need")}
         />
-        <Choice name="ss-domain" value="unsure" title="I'm not sure" checked={a.domain === "unsure"} onChange={() => set("domain", "unsure")} />
+        <Choice
+          name="ss-domain"
+          value="unsure"
+          title="I'm not sure"
+          checked={a.domain === "unsure"}
+          onChange={() => set("domain", "unsure")}
+        />
       </fieldset>
       {a.domain !== "unsure" && (
-        <Field id="ss-domainname" text={<>{a.domain === "have" ? "What is it?" : "Any name in mind?"} {optional}</>}>
-          <input id="ss-domainname" className={input} value={a.domainName} onChange={(e) => set("domainName", e.target.value)} />
+        <Field
+          id="ss-domainname"
+          text={
+            <>
+              {a.domain === "have" ? "What is it?" : "Any name in mind?"} {optional}
+            </>
+          }
+        >
+          <input
+            id="ss-domainname"
+            className={input}
+            value={a.domainName}
+            onChange={(e) => set("domainName", e.target.value)}
+          />
         </Field>
       )}
       <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
@@ -803,12 +1105,24 @@ export default function SiteStarterWizard() {
           checked={a.hosting === "need"}
           onChange={() => set("hosting", "need")}
         />
-        <Choice name="ss-hosting" value="have" title="Yes, I have hosting" checked={a.hosting === "have"} onChange={() => set("hosting", "have")} />
-        <Choice name="ss-hosting" value="unsure" title="I'm not sure" checked={a.hosting === "unsure"} onChange={() => set("hosting", "unsure")} />
+        <Choice
+          name="ss-hosting"
+          value="have"
+          title="Yes, I have hosting"
+          checked={a.hosting === "have"}
+          onChange={() => set("hosting", "have")}
+        />
+        <Choice
+          name="ss-hosting"
+          value="unsure"
+          title="I'm not sure"
+          checked={a.hosting === "unsure"}
+          onChange={() => set("hosting", "unsure")}
+        />
       </fieldset>
       <Tick checked={a.carePlan} onChange={(v) => set("carePlan", v)}>
-        <strong className="text-navy">Add the care plan, ${PRICES.carePlanMonthly} a month.</strong> I look after the hosting,
-        make small updates when you ask, and check the site is working. Optional, and you can stop any time.
+        <strong className="text-navy">Add the care plan, ${PRICES.carePlanMonthly} a month.</strong> I look after the
+        hosting, make small updates when you ask, and check the site is working. Optional, and you can stop any time.
       </Tick>
     </div>,
 
@@ -843,7 +1157,12 @@ export default function SiteStarterWizard() {
           />
         </Field>
         <Field id="ss-othernames" text={<>What are they? {optional}</>}>
-          <input id="ss-othernames" className={input} value={a.otherPagesNames} onChange={(e) => set("otherPagesNames", e.target.value)} />
+          <input
+            id="ss-othernames"
+            className={input}
+            value={a.otherPagesNames}
+            onChange={(e) => set("otherPagesNames", e.target.value)}
+          />
         </Field>
       </div>
       <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
@@ -867,7 +1186,12 @@ export default function SiteStarterWizard() {
         ))}
       </fieldset>
       <Field id="ss-otherfeature" text={<>Anything else you need? {optional}</>}>
-        <input id="ss-otherfeature" className={input} value={a.otherFeature} onChange={(e) => set("otherFeature", e.target.value)} />
+        <input
+          id="ss-otherfeature"
+          className={input}
+          value={a.otherFeature}
+          onChange={(e) => set("otherFeature", e.target.value)}
+        />
       </Field>
     </div>,
 
@@ -883,7 +1207,8 @@ export default function SiteStarterWizard() {
           Already have your words in a document? {optional}
         </label>
         <p className={hint}>
-          Upload a brochure, Word file or PDF and Cheryl will take the words from it. Word, PDF or text file, under 2 MB.
+          Upload a brochure, Word file or PDF and Cheryl will take the words from it. Word, PDF or text file, under 2
+          MB.
         </p>
         <input
           id="ss-doc"
@@ -908,15 +1233,35 @@ export default function SiteStarterWizard() {
 
       <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
         <legend className="mb-1 font-display text-xl font-bold text-navy">Home page</legend>
-        <Field id="ss-headline" text={<>Main heading {optional}</>} note="The first thing people read. For example: Reliable plumbing across Whanganui.">
-          <input id="ss-headline" className={input} maxLength={80} value={a.headline} onChange={(e) => set("headline", e.target.value)} />
+        <Field
+          id="ss-headline"
+          text={<>Main heading {optional}</>}
+          note="The first thing people read. For example: Reliable plumbing across Whanganui."
+        >
+          <input
+            id="ss-headline"
+            className={input}
+            maxLength={80}
+            value={a.headline}
+            onChange={(e) => set("headline", e.target.value)}
+          />
         </Field>
       </fieldset>
 
       <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
         <legend className="mb-1 font-display text-xl font-bold text-navy">About page</legend>
-        <Field id="ss-about" text={<>Your story {optional}</>} note="How you started, what you care about, and why customers choose you.">
-          <textarea id="ss-about" rows={5} className={`${input} resize-y`} value={a.aboutText} onChange={(e) => set("aboutText", e.target.value)} />
+        <Field
+          id="ss-about"
+          text={<>Your story {optional}</>}
+          note="How you started, what you care about, and why customers choose you."
+        >
+          <textarea
+            id="ss-about"
+            rows={5}
+            className={`${input} resize-y`}
+            value={a.aboutText}
+            onChange={(e) => set("aboutText", e.target.value)}
+          />
         </Field>
       </fieldset>
 
@@ -929,7 +1274,12 @@ export default function SiteStarterWizard() {
               <label htmlFor={`ss-svc-${i}`} className="text-[15px] font-semibold text-navy">
                 Service {i + 1}
               </label>
-              <input id={`ss-svc-${i}`} className={input} value={sv.name} onChange={(e) => setService(i, "name", e.target.value)} />
+              <input
+                id={`ss-svc-${i}`}
+                className={input}
+                value={sv.name}
+                onChange={(e) => setService(i, "name", e.target.value)}
+              />
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor={`ss-svctext-${i}`} className="text-[15px] font-semibold text-navy">
@@ -946,7 +1296,12 @@ export default function SiteStarterWizard() {
             {a.services.length > 1 && (
               <button
                 type="button"
-                onClick={() => set("services", a.services.filter((_, j) => j !== i))}
+                onClick={() =>
+                  set(
+                    "services",
+                    a.services.filter((_, j) => j !== i),
+                  )
+                }
                 className="cursor-pointer justify-self-start border-0 bg-transparent p-0 text-[15px] font-semibold text-teal-dark underline"
               >
                 Remove<span className="sr-only"> service {i + 1}</span>
@@ -969,7 +1324,15 @@ export default function SiteStarterWizard() {
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
           <legend className="mb-1 font-display text-xl font-bold text-navy">Your extra pages</legend>
           {wordPages.map((pg) => (
-            <Field key={pg} id={`ss-page-${pg}`} text={<>{pg} page {optional}</>}>
+            <Field
+              key={pg}
+              id={`ss-page-${pg}`}
+              text={
+                <>
+                  {pg} page {optional}
+                </>
+              }
+            >
               <textarea
                 id={`ss-page-${pg}`}
                 rows={3}
@@ -987,36 +1350,57 @@ export default function SiteStarterWizard() {
         <p className={hint}>What customers will see on your website. Leave out anything you don&apos;t want shown.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="ss-cphone" text={<>Phone {optional}</>}>
-            <input id="ss-cphone" type="tel" className={input} value={a.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} />
+            <input
+              id="ss-cphone"
+              type="tel"
+              className={input}
+              value={a.contactPhone}
+              onChange={(e) => set("contactPhone", e.target.value)}
+            />
           </Field>
           <Field id="ss-cemail" text={<>Email {optional}</>}>
-            <input id="ss-cemail" type="email" className={input} value={a.contactEmail} onChange={(e) => set("contactEmail", e.target.value)} />
+            <input
+              id="ss-cemail"
+              type="email"
+              className={input}
+              value={a.contactEmail}
+              onChange={(e) => set("contactEmail", e.target.value)}
+            />
           </Field>
           <Field id="ss-caddress" text={<>Address {optional}</>}>
-            <input id="ss-caddress" className={input} value={a.contactAddress} onChange={(e) => set("contactAddress", e.target.value)} />
+            <input
+              id="ss-caddress"
+              className={input}
+              value={a.contactAddress}
+              onChange={(e) => set("contactAddress", e.target.value)}
+            />
           </Field>
           <Field id="ss-chours" text={<>Opening hours {optional}</>}>
-            <input id="ss-chours" className={input} value={a.contactHours} onChange={(e) => set("contactHours", e.target.value)} />
+            <input
+              id="ss-chours"
+              className={input}
+              value={a.contactHours}
+              onChange={(e) => set("contactHours", e.target.value)}
+            />
           </Field>
         </div>
       </fieldset>
     </div>,
 
     // Photos
-    <div key="photos" className="flex flex-col gap-5">
+    <div key="photos" className="flex flex-col gap-6">
       <p className="m-0">
-        Add up to {MAX_IMAGES} photos of your work, your place or your team. No photos yet? Skip this step and send them
-        later.
+        Add up to {MAX_IMAGES} photos of your work, your place or your team, then choose which one goes at the top of
+        each page. No photos yet? Skip this step and send them later, or ask me to make a banner for you.
       </p>
       <div className="rounded-md bg-teal-wash px-4 py-4">
         <p className={`${label} m-0`}>What works best</p>
         <ul className="m-0 mt-2 flex flex-col gap-1 pl-5 text-[16px] leading-snug">
           <li>
-            <strong>Main photo:</strong> landscape (wider than it is tall), at least 1600 pixels wide. Your first photo is
-            used at the top of the home page.
+            <strong>Page banners:</strong> landscape (wider than it is tall), at least 1600 pixels wide.
           </li>
           <li>
-            <strong>Other photos:</strong> at least 1000 pixels wide. Landscape or portrait both work.
+            <strong>Other photos:</strong> at least 1000 pixels wide. Landscape or portrait both work in a gallery.
           </li>
           <li>
             <strong>File type and size:</strong> JPG or PNG, up to 20 MB each. Photos straight off a phone are fine:
@@ -1028,37 +1412,170 @@ export default function SiteStarterWizard() {
           </li>
         </ul>
       </div>
-      {images.length < MAX_IMAGES && (
-        <Field id="ss-images" text="Add photos">
-          <input id="ss-images" type="file" accept="image/*" multiple className="text-base" onChange={(e) => addImages(e.target.files)} />
+
+      {images.length < MAX_IMAGES ? (
+        <Field
+          id="ss-images"
+          text={images.length ? "Add more photos" : "Add photos"}
+          note={
+            images.length
+              ? `${images.length} of ${MAX_IMAGES} added. You can pick several at once.`
+              : "You can pick several at once."
+          }
+        >
+          <input
+            id="ss-images"
+            type="file"
+            accept="image/*"
+            multiple
+            className="text-base"
+            onChange={(e) => {
+              addImages(e.target.files);
+              e.target.value = "";
+            }}
+          />
         </Field>
+      ) : (
+        <p className={hint}>You&apos;ve added the most photos ({MAX_IMAGES}). Remove one to add another.</p>
       )}
       {busy && <p className={hint}>Getting your photos ready…</p>}
-      {photoNote && <p className="m-0 text-[15px] leading-snug text-brass">{photoNote}</p>}
+      {photoNote && <p className="m-0 text-[15px] leading-snug text-brass-dark">{photoNote}</p>}
+
       {images.length > 0 && (
-        <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-4">
-          {images.map((f, i) => (
-            <li key={`${f.name}-${i}`} className="flex flex-col gap-1">
-              <img src={previews[i]} alt={`Photo ${i + 1}: ${f.name}`} className="block aspect-square w-full rounded object-cover" />
-              <button
-                type="button"
-                onClick={() => setImages((prev) => prev.filter((_, j) => j !== i))}
-                className="cursor-pointer border-0 bg-transparent p-0 text-left text-[15px] font-semibold text-teal-dark underline"
-              >
-                Remove<span className="sr-only"> photo {i + 1}</span>
-              </button>
-            </li>
-          ))}
+        <div className="flex flex-col gap-2">
+          <h3 className="m-0 text-xl text-navy">Your photos</h3>
+          <p className={hint}>The order here is the order they appear in your gallery.</p>
+          <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+            {images.map((pic, i) => {
+              const usedOn = bannerPages.filter(
+                (pg) => picks[pg]?.kind === "photo" && (picks[pg] as { id: string }).id === pic.id,
+              );
+              return (
+                <li
+                  key={pic.id}
+                  className="flex flex-wrap items-center gap-3 rounded-md border border-rule bg-white p-2.5"
+                >
+                  <img
+                    src={photoUrls[pic.id]}
+                    alt=""
+                    className="block h-[64px] w-[88px] shrink-0 rounded object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="m-0 font-semibold text-navy">Photo {i + 1}</p>
+                    <p className="m-0 truncate text-[14px] text-muted">{pic.file.name}</p>
+                    <p className="m-0 text-[14px] text-teal-dark">
+                      {usedOn.length ? `Banner on: ${usedOn.join(", ")}` : "Gallery only"}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => movePhoto(i, -1)}
+                      disabled={i === 0}
+                      aria-label={`Move photo ${i + 1} up`}
+                      className="h-10 w-10 cursor-pointer rounded-md border-[1.5px] border-navy bg-white text-navy disabled:cursor-default disabled:opacity-40"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => movePhoto(i, 1)}
+                      disabled={i === images.length - 1}
+                      aria-label={`Move photo ${i + 1} down`}
+                      className="h-10 w-10 cursor-pointer rounded-md border-[1.5px] border-navy bg-white text-navy disabled:cursor-default disabled:opacity-40"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(pic.id)}
+                      className="cursor-pointer rounded-md border-[1.5px] border-[#A23B2A] bg-white px-3 text-[15px] font-semibold text-[#A23B2A]"
+                    >
+                      Remove<span className="sr-only"> photo {i + 1}</span>
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <Tick checked={a.imageRights} onChange={(v) => set("imageRights", v)}>
+            These are my photos, or I have permission to use them. Anyone who can be recognised in them is happy for
+            them to be on my website.
+          </Tick>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-2">
+        <h3 className="m-0 text-xl text-navy">A picture for each page</h3>
+        <p className={hint}>
+          Pick the photo for the top of each page. No photo that suits? Choose &ldquo;Make me one&rdquo; and I&apos;ll
+          design a banner for that page (${PRICES.bannerDesign} each).
+        </p>
+        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+          {bannerPages.map((pg) => {
+            const pick = picks[pg];
+            const value =
+              a.pagePictures[pg] &&
+              (a.pagePictures[pg] === "make" || a.pagePictures[pg] === "none" || photoUrls[a.pagePictures[pg]])
+                ? a.pagePictures[pg]
+                : "";
+            return (
+              <li key={pg} className="flex flex-wrap items-center gap-3 rounded-md border border-rule bg-white p-2.5">
+                {pick?.kind === "photo" ? (
+                  <img
+                    src={photoUrls[pick.id]}
+                    alt=""
+                    className="block h-[48px] w-[72px] shrink-0 rounded object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-[48px] w-[72px] shrink-0 items-center justify-center rounded text-center text-[11px] leading-tight font-semibold ${
+                      pick?.kind === "make" ? "bg-navy text-cream" : "border border-dashed border-pencil text-muted"
+                    }`}
+                  >
+                    {pick?.kind === "make" ? "Made for you" : "None"}
+                  </span>
+                )}
+                <label htmlFor={`ss-pic-${pg}`} className="min-w-[90px] flex-1 font-semibold text-navy">
+                  {pg}
+                </label>
+                <select
+                  id={`ss-pic-${pg}`}
+                  value={value}
+                  onChange={(e) => setPagePicture(pg, e.target.value)}
+                  className="box-border min-w-0 flex-[1_1_220px] rounded-md border border-[#AEB6BA] bg-white px-3 py-2.5 text-base"
+                >
+                  <option value="">
+                    {pick?.kind === "photo" && !value
+                      ? `Choose for me (Photo ${photoNumber(pick.id)})`
+                      : "Choose for me"}
+                  </option>
+                  {images.map((pic, i) => (
+                    <option key={pic.id} value={pic.id}>
+                      Photo {i + 1}: {pic.file.name}
+                    </option>
+                  ))}
+                  <option value="make">Make me one (+${PRICES.bannerDesign})</option>
+                  <option value="none">No picture</option>
+                </select>
+              </li>
+            );
+          })}
         </ul>
-      )}
-      {images.length > 0 && (
-        <Tick checked={a.imageRights} onChange={(v) => set("imageRights", v)}>
-          These are my photos, or I have permission to use them. Anyone who can be recognised in them is happy for
-          them to be on my website.
-        </Tick>
-      )}
-      <Field id="ss-imagenotes" text={<>Anything about the photos? {optional}</>} note="For example, which one you'd like at the top of the home page.">
-        <input id="ss-imagenotes" className={input} value={a.imageNotes} onChange={(e) => set("imageNotes", e.target.value)} />
+      </div>
+
+      <Field
+        id="ss-imagenotes"
+        text={<>Anything about the photos? {optional}</>}
+        note="For example, a photo you'd like cropped, or what a made-for-you banner should show."
+      >
+        <input
+          id="ss-imagenotes"
+          className={input}
+          value={a.imageNotes}
+          onChange={(e) => set("imageNotes", e.target.value)}
+        />
       </Field>
     </div>,
 
@@ -1096,10 +1613,22 @@ export default function SiteStarterWizard() {
           ["Business", a.business],
           ["Contact", `${a.name}, ${a.email}${a.phone ? `, ${a.phone}` : ""}`],
           ["Design", TEMPLATES.find((t) => t.id === a.template)?.name ?? ""],
-          ["Colours", (PALETTES.find((p) => p.id === a.palette)?.name ?? "") + (a.brandColours ? ` (your colours: ${a.brandColours})` : "")],
-          ["Logo", { have: logoFile ? `Uploaded: ${logoFile.name}` : "Uploading my own", text: "Text logo for now", design: "Designed by Cheryl" }[a.logo]],
+          [
+            "Colours",
+            (PALETTES.find((p) => p.id === a.palette)?.name ?? "") +
+              (a.brandColours ? ` (your colours: ${a.brandColours})` : ""),
+          ],
+          [
+            "Logo",
+            {
+              have: logoFile ? `Uploaded: ${logoFile.name}` : "Uploading my own",
+              text: "Text logo for now",
+              design: "Designed by Cheryl",
+            }[a.logo],
+          ],
           ["Your words", contentDoc ? `Document added: ${contentDoc.name}` : "Typed in the form"],
           ["Photos", images.length ? `${images.length} added` : "None yet"],
+          ["Page pictures", bannerPages.map((pg) => `${pg}: ${describePick(pg)}`).join(" · ")],
         ].map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="font-semibold text-navy">{k}</dt>
@@ -1113,7 +1642,15 @@ export default function SiteStarterWizard() {
       </div>
       <Tick checked={a.consent} onChange={(v) => set("consent", v)}>
         I understand my answers and photos are sent to Cheryl at Shed30 to prepare my website and quote, as set out in
-        the <a href="/privacy">privacy statement</a>.
+        the{" "}
+        <button
+          type="button"
+          onClick={() => setShowPrivacy(true)}
+          className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] text-teal-dark underline"
+        >
+          privacy statement
+        </button>
+        .
       </Tick>
     </div>,
   ];
@@ -1141,7 +1678,11 @@ export default function SiteStarterWizard() {
           <p className="m-0 font-mono text-[14px] text-teal-dark">
             Step {step + 1} of {STEPS.length}
           </p>
-          <h2 ref={headingRef} tabIndex={-1} className="m-0 mt-1 mb-6 text-[28px] leading-tight font-extrabold text-navy outline-none md:text-[34px]">
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="m-0 mt-1 mb-6 text-[28px] leading-tight font-extrabold text-navy outline-none md:text-[34px]"
+          >
             {STEPS[step]}
           </h2>
 
@@ -1154,8 +1695,17 @@ export default function SiteStarterWizard() {
           )}
           {status === "error" && (
             <p role="alert" className="m-0 mt-6 text-base text-[#A23B2A]">
-              Sorry, that didn&apos;t send. Please try again, or email me at{" "}
-              <a href="mailto:cheryl@shed30.com">cheryl@shed30.com</a>.
+              {isPreviewSite() ? (
+                <>
+                  Sending only works on the live site (shed30.com). On your own computer, the form can&apos;t reach
+                  Netlify, so nothing is sent. Everything else can be tested here.
+                </>
+              ) : (
+                <>
+                  Sorry, that didn&apos;t send. Please try again, or email me at{" "}
+                  <a href="mailto:cheryl@shed30.com">cheryl@shed30.com</a>.
+                </>
+              )}
             </p>
           )}
 
@@ -1195,14 +1745,21 @@ export default function SiteStarterWizard() {
 
         <p className="mt-4 mb-0 text-[15px] text-muted">
           Your answers are saved in this browser as you go, so you can come back later. Photos need adding again.{" "}
-          <button type="button" onClick={startAgain} className="cursor-pointer border-0 bg-transparent p-0 text-[15px] font-semibold text-teal-dark underline">
+          <button
+            type="button"
+            onClick={startAgain}
+            className="cursor-pointer border-0 bg-transparent p-0 text-[15px] font-semibold text-teal-dark underline"
+          >
             Start again
           </button>
         </p>
       </div>
 
       {/* Rough preview and live quote on wider screens */}
-      <aside aria-label="Your preview and quote" className="sheet hidden min-w-0 flex-[1_1_300px] px-6 pt-7 pb-6 sm:block md:sticky md:top-24">
+      <aside
+        aria-label="Your preview and quote"
+        className="sheet hidden min-w-0 flex-[1_1_300px] px-6 pt-7 pb-6 sm:block md:sticky md:top-24"
+      >
         {canPreview && step >= 3 && step < STEPS.length - 1 && (
           <div className="mb-6">
             <h2 className="m-0 mb-3 text-[22px] leading-tight font-extrabold text-navy">Preview</h2>
@@ -1214,6 +1771,70 @@ export default function SiteStarterWizard() {
           <QuoteTable quote={quote} />
         </div>
       </aside>
+
+      {showPrivacy && createPortal(<PrivacyPopup onClose={closePrivacy} />, document.body)}
+    </div>
+  );
+}
+
+// True on Cheryl's own computer, where Netlify Forms can't receive anything.
+function isPreviewSite() {
+  return typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
+}
+
+/** The privacy statement in a pop-up, so reading it doesn't take people out of the wizard. */
+function PrivacyPopup({ onClose }: { onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+      opener?.focus();
+    };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-4 py-8 md:py-14">
+      <div aria-hidden="true" className="fixed inset-0 bg-[rgba(15,44,66,0.55)]" onClick={onClose} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="privacy-dialog-title"
+        className="relative w-full max-w-[780px] border border-rule bg-paper px-6 pt-8 pb-8 text-ink shadow-[0_24px_48px_rgba(15,44,66,0.35)] md:px-10"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <h2 id="privacy-dialog-title" className="m-0 text-[30px] leading-tight font-extrabold text-navy">
+            Privacy statement
+          </h2>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="h-11 w-11 flex-none cursor-pointer rounded-full border-[1.5px] border-navy bg-white text-[22px] leading-none text-navy"
+          >
+            ×
+          </button>
+        </div>
+        <PrivacyText />
+        <p className="mt-8 mb-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="cursor-pointer rounded-md border-0 bg-navy px-6 py-3 font-display text-base font-bold text-cream"
+          >
+            Back to the Site Starter
+          </button>
+        </p>
+      </div>
     </div>
   );
 }

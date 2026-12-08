@@ -6,6 +6,9 @@ import type { Palette } from "@/lib/site-starter/options";
 
 export type Service = { name: string; text: string };
 
+// The picture at the top of a page: a photo, a banner Cheryl will make, or nothing.
+export type Banner = { src?: string; make?: boolean };
+
 export type Contact = { phone: string; email: string; address: string; hours: string };
 
 export type PreviewProps = {
@@ -20,7 +23,8 @@ export type PreviewProps = {
   contact: Contact;
   pageTexts: Record<string, string>;
   logoUrl?: string;
-  photos: string[];
+  photos: string[]; // every photo, in the client's order (used for galleries)
+  banners?: Record<string, Banner>; // the picture chosen for each page
   pages: string[]; // menu items, in order
   page?: string; // which page to show, defaults to Home
   domain: string;
@@ -80,7 +84,9 @@ export default function SitePreview(p: PreviewProps) {
   const heading = p.headline.trim() || name;
   const line = firstSentence(p.whatYouDo, "A short line about what you do will go here.");
   const button = BUTTONS[p.mainAction] ?? "Get in touch";
-  const hero = p.photos[0];
+  const homeBanner = p.banners ? p.banners.Home : { src: p.photos[0] };
+  const hero = homeBanner?.src ?? null;
+  const heroMake = Boolean(homeBanner?.make);
   const nav = p.pages.length > 6 ? [...p.pages.slice(0, 5), "More"] : p.pages;
   const current = p.page ?? "Home";
   const titleFont = TITLE_FONT[p.template] ?? "font-display font-extrabold";
@@ -127,19 +133,38 @@ export default function SitePreview(p: PreviewProps) {
     </span>
   );
 
-  // src: leave it out to use the main photo. Pass null to show an empty "Your photo here" box.
-  // label: show "Your photo here" when there's no photo. Off where text sits on top of the photo.
-  const Photo = ({ className = "", src = hero, label = true }: { className?: string; src?: string | null; label?: boolean }) =>
-    src ? (
-      <img src={src} alt="" className={`block object-cover ${className}`} />
+  // src: leave it out to use the home page picture. Pass null to show an empty "Your photo here" box.
+  // label: show text when there's no photo. Off where text sits on top of the photo.
+  // make: a banner Cheryl will design, shown as a labelled placeholder.
+  const Photo = ({
+    className = "",
+    src,
+    label = true,
+    make,
+  }: {
+    className?: string;
+    src?: string | null;
+    label?: boolean;
+    make?: boolean;
+  }) => {
+    const useHome = src === undefined;
+    const img = useHome ? hero : src;
+    const made = useHome ? heroMake : Boolean(make);
+    return img ? (
+      <img src={img} alt="" className={`block object-cover ${className}`} />
     ) : (
       <span
-        className={`flex items-center justify-center text-[0.75em] font-semibold text-white/90 ${className}`}
-        style={{ background: `linear-gradient(135deg, ${c.accent}, ${c.main})` }}
+        className={`flex p-[0.6em] text-[0.75em] font-semibold text-white/90 ${made ? "items-end justify-end" : "items-center justify-center"} ${className}`}
+        style={{
+          background: made
+            ? `repeating-linear-gradient(135deg, ${c.main} 0 1.2em, ${c.accent} 1.2em 2.4em)`
+            : `linear-gradient(135deg, ${c.accent}, ${c.main})`,
+        }}
       >
-        {label ? "Your photo here" : ""}
+        {made ? <span className="rounded-[0.3em] bg-black/45 px-[0.5em] py-[0.2em]">Banner made for you</span> : label ? "Your photo here" : ""}
       </span>
     );
+  };
 
   // Header used on the inner pages for each design.
   function Header() {
@@ -183,8 +208,19 @@ export default function SitePreview(p: PreviewProps) {
     }
   }
 
-  // Page title strip for inner pages.
+  // Page title for inner pages. With a picture chosen for the page, the title sits on a banner.
   function Title({ text }: { text: string }) {
+    const b = p.banners?.[text];
+    if (b && (b.src || b.make)) {
+      return (
+        <div className="relative">
+          <Photo src={b.src ?? null} make={b.make} label={false} className="h-[8em] w-full" />
+          <div className={`absolute inset-0 flex items-center px-[1.6em] ${b.src ? "bg-black/40" : ""}`}>
+            <span className={`${titleFont} block text-[1.6em] leading-tight text-white`}>{text}</span>
+          </div>
+        </div>
+      );
+    }
     const solid = p.template === "ridgeview-builders" || p.template === "harbourpoint-accounting";
     return solid ? (
       <div className="px-[1.6em] py-[1.2em]" style={{ background: c.accent }}>
@@ -346,9 +382,8 @@ export default function SitePreview(p: PreviewProps) {
       <>
         <Header />
         <Title text="About" />
-        <div className="grid grid-cols-[1.4fr_1fr] items-start gap-[1.4em] px-[1.6em] pt-[1em] pb-[1.6em]">
+        <div className="max-w-[40em] px-[1.6em] pt-[1em] pb-[1.6em]">
           <Body text={p.aboutText || p.whatYouDo} placeholder="Your story goes here: how you started, what you care about and why customers choose you." />
-          <Photo src={p.photos[1] ?? hero} className="aspect-[4/3] w-full rounded-[0.4em]" />
         </div>
       </>
     );
@@ -443,12 +478,11 @@ export default function SitePreview(p: PreviewProps) {
       <>
         <Header />
         <Title text={title} />
-        <div className="grid grid-cols-[1.4fr_1fr] items-start gap-[1.4em] px-[1.6em] pt-[1em] pb-[1.6em]">
+        <div className="max-w-[40em] px-[1.6em] pt-[1em] pb-[1.6em]">
           <Body
             text={quoted ? "" : (p.pageTexts[title] ?? "")}
             placeholder={quoted ? "Cheryl will design this page with you once she knows what you need." : `Your words for the ${title} page go here.`}
           />
-          <Photo src={p.photos[2] ?? hero} className="aspect-[4/3] w-full rounded-[0.4em]" />
         </div>
       </>
     );

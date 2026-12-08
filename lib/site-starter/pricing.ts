@@ -7,6 +7,7 @@ export const PRICES = {
   gallery: 100, // gallery or portfolio page with filters
   requestForm: 75, // quote or booking request form that sends to email
   logoDesign: 150, // simple logo designed by Cheryl
+  bannerDesign: 50, // a page banner image made by Cheryl, for a page without a photo
   connectDomain: 30, // connect a domain the client already owns
   registerDomain: 30, // register a new domain in the client's name (the yearly domain fee is extra, at cost)
   hostingSetup: 0, // set up hosting on Netlify
@@ -23,6 +24,7 @@ export type QuoteAnswers = {
   domain: "have" | "need" | "unsure";
   hosting: "have" | "need" | "unsure";
   carePlan: boolean;
+  bannersMade: string[]; // pages where the client asked Cheryl to make the banner
 };
 
 export type QuoteLine = {
@@ -66,6 +68,13 @@ export function buildQuote(a: QuoteAnswers): Quote {
 
   if (a.features.includes("gallery")) lines.push({ label: "Gallery or portfolio page with filters", amount: PRICES.gallery });
   if (a.features.includes("requestForm")) lines.push({ label: "Quote or booking request form", amount: PRICES.requestForm });
+
+  if (a.bannersMade.length > 0)
+    lines.push({
+      label: `Page banners made for you (${a.bannersMade.length} × $${PRICES.bannerDesign})`,
+      amount: a.bannersMade.length * PRICES.bannerDesign,
+      note: a.bannersMade.join(", "),
+    });
 
   if (a.logo === "design") lines.push({ label: "Logo designed by Cheryl", amount: PRICES.logoDesign });
   if (a.logo === "text") lines.push({ label: "Text logo using your business name", amount: 0 });

@@ -1,7 +1,10 @@
 import ContactForm from "@/components/ContactForm";
 import StudioWaitlist from "@/components/StudioWaitlist";
 import ToolShed from "@/components/ToolShed";
+import Workbench from "@/components/Workbench";
 import SiteHeader from "@/components/SiteHeader";
+import { LEARN_URL } from "@/lib/links";
+import { samples } from "@/app/examples/samples";
 import SiteFooter, { LINKEDIN } from "@/components/SiteFooter";
 import { CheckBox, HandNote, Pin, PencilUnderline, SectionLabel, SketchArrow, Tape, TornEdge } from "@/components/Decor";
 
@@ -23,7 +26,7 @@ const quickLinks = [
     tilt: "-rotate-[0.4deg]",
     tape: "rotate-[2deg]",
   },
-  { href: "#courses", n: "05", title: "Courses", note: "Self-paced, available now", tilt: "rotate-[0.7deg]", tape: "-rotate-[4deg]" },
+  { href: "#courses", n: "05", title: "Learn", note: "Self-paced courses, available now", tilt: "rotate-[0.7deg]", tape: "-rotate-[4deg]" },
 ];
 
 const studioFeatures: [string, boolean][] = [
@@ -77,115 +80,45 @@ const services = [
   },
 ];
 
-type Project = {
-  no: string;
-  title: string;
-  tag: string;
-  img: string;
-  alt: string;
-  pos: string;
-  tilt: string;
-  tapeTilt: string;
-  challenge?: string;
-  built: string;
-  result: string;
-};
-
-const projects: Project[] = [
-  {
-    no: "01",
-    title: "Consequence",
-    tag: "Learning design · Branching video",
-    img: "/images/work/consequence.webp",
-    alt: "Still from Consequence: a teenager picks up a dropped wallet",
-    pos: "center 30%",
-    tilt: "rotate-[0.5deg]",
-    tapeTilt: "rotate-[4deg]",
-    challenge: "Ethics lessons for young people often feel like lectures.",
-    built: "Branching video scenarios with three decision points and six endings each, made for discussion, with no grading.",
-    result: "Five episodes live, a sixth in production.",
-  },
-  {
-    no: "02",
-    title: "NZSL Live",
-    tag: "Accessibility prototype · AI",
-    img: "/images/work/nzsl-live.webp",
-    alt: "NZSL Live: two people signing in front of a misty New Zealand landscape",
-    pos: "center 30%",
-    tilt: "-rotate-[0.4deg]",
-    tapeTilt: "-rotate-[2deg]",
-    challenge: "NZSL interpreters are rarely available for everyday, unplanned conversations.",
-    built:
-      "A proof-of-concept web app and browser extension with live captions, hand tracking, an NZSL avatar for common words and te reo Māori word recognition.",
-    result: "Demoed at the AI Hackathon Festival. Next step: Deaf-led review and licensed NZSL content.",
-  },
-  {
-    no: "03",
-    title: "SafeImage NZ",
-    tag: "AI prototype · Child safety",
-    img: "/images/work/safeimage.webp",
-    alt: "SafeImage NZ poster: hands holding a phone photographing four children from behind",
-    pos: "center 62%",
-    tilt: "-rotate-[0.5deg]",
-    tapeTilt: "rotate-[3deg]",
-    challenge: "Schools and NGOs share photos of children with little real safeguarding.",
-    built:
-      "A tool that checks a photo before it goes out: AI risk analysis, a 0 to 100 risk score, consent tracking, face blur and metadata stripping, all processed on the device.",
-    result: "Built and demoed solo in two days at the AI Hackathon Festival.",
-  },
-  {
-    no: "04",
-    title: "The Great Kiwi Road Trip",
-    tag: "Learning game · Tourism",
-    img: "/images/work/road-trip.webp",
-    alt: "The Great Kiwi Road Trip banner: a campervan on a coastal road",
-    pos: "center",
-    tilt: "rotate-[0.6deg]",
-    tapeTilt: "rotate-[3deg]",
-    challenge:
-      "Visitors arrive with little idea how far apart places are, how narrow the roads are, or what's expected of them on the land and on a marae.",
-    built:
-      "A four-leg driving game from Cape Reinga to Bluff, with one-lane bridges, fatigue, tikanga, Tiaki Promise guidance and more than 250 illustrated place cards.",
-    result: "Complete and ready for a tourism or rental car company to offer its customers.",
-  },
-  {
-    no: "05",
-    title: "The Kiwi Corner Dairy",
-    tag: "Learning game · Idle tycoon",
-    img: "/images/work/kiwi-dairy.webp",
-    alt: "The Kiwi Corner Dairy: an illustrated corner shop with customers out front",
-    pos: "center 40%",
-    tilt: "-rotate-[0.6deg]",
-    tapeTilt: "rotate-[3deg]",
-    built:
-      "An idle tycoon game set in a classic New Zealand corner dairy. Serve the counter, stock the shelves, take on staff, and build up the shop.",
-    result: "Playable in the browser.",
-  },
-];
-
 const courses = [
   {
     meta: "About 90 minutes · Self-paced",
     title: "SAGE: Future Proof your Career",
     desc: "A practical, tool-neutral framework for using AI in education and learning work. It works with whatever AI tools your organisation has approved.",
     note: "+ free 15-minute SAGE starter",
-    href: "https://learn.cbils.dev/courses/sage",
+    href: `${LEARN_URL}/courses/sage`,
+    link: "View course →",
   },
   {
     meta: "About 60 minutes · Self-paced",
     title: "PACE: Managing your workload with AI",
     desc: "A practical module on using AI to manage your priorities, workload and focus.",
     note: "+ free tasters: PACE Starter (15 min) and PACE: Everyday matters (20 min)",
-    href: "https://learn.cbils.dev/courses/pace",
+    href: `${LEARN_URL}/courses/pace`,
+    link: "View course →",
   },
   {
-    meta: "Self-paced · Scenario-based",
-    title: "Youth Ethics",
-    desc: "Scenario-based learning about ethical choices, built for classrooms and youth programmes.",
-    note: "pairs with Consequence ↑",
-    href: "https://learn.cbils.dev/courses/youth-ethics",
+    meta: "About 5½ hours · Self-paced",
+    title: "AI and Gamification in Learning",
+    desc: "How to use AI and game design to build learning people want to finish, with two Aotearoa and the Vietnam War courses as worked examples.",
+    note: "for learning designers and educators",
+    href: `${LEARN_URL}/courses/ai-gamification`,
+    link: "View course →",
+  },
+  {
+    meta: "Nine short courses · 45 to 50 minutes each",
+    title: "Human Skills",
+    desc: "Resilience, leadership, creative thinking, self-awareness, conflict, adaptability, empathy, relationship building and ethical decision making. Hands-on courses for new and entry-level workers.",
+    note: "+ earn a badge for each one",
+    href: LEARN_URL,
+    link: "View the nine courses →",
   },
 ];
+
+// Sample websites shown as screenshots on the Workbench. All 12 are on the Examples page.
+const sampleStrip = ["ridgeview-builders", "flower-room", "tui-ridge-retreat", "anna-reed-photography"]
+  .map((slug) => samples.find((x) => x.slug === slug))
+  .filter((x) => x !== undefined);
 
 const framework = [
   {
@@ -302,6 +235,12 @@ export default function Home() {
               >
                 Tell me what you need →
               </a>
+              <a
+                href="/site-starter"
+                className="rounded-md border-[1.5px] border-navy bg-paper px-6 py-[13.5px] font-display text-base font-bold text-navy no-underline hover:bg-cream hover:text-navy"
+              >
+                Build a website →
+              </a>
             </div>
           </div>
 
@@ -357,7 +296,7 @@ export default function Home() {
                   <span className="font-hand text-[19px] leading-none text-muted">No. {q.n}</span>
                   <span className="font-display text-lg leading-tight font-extrabold text-navy md:text-xl">{q.title}</span>
                   <span className="text-[15px] leading-snug text-muted">{q.note}</span>
-                  <span aria-hidden="true" className="mt-auto pt-2 font-display text-lg font-bold text-teal transition-transform group-hover:translate-x-1">
+                  <span aria-hidden="true" className="mt-auto pt-2 font-display text-lg font-bold text-teal-dark transition-transform group-hover:translate-x-1">
                     →
                   </span>
                 </a>
@@ -462,62 +401,52 @@ export default function Home() {
                 <h2 className={H2}>From the workbench.</h2>
               </div>
               <HandNote className="max-w-[420px] -rotate-2 text-[25px] leading-[1.2]">
-                A few problems I&apos;ve worked on. Every one started with a conversation. <span className="text-teal">↓</span>
+                A few problems I&apos;ve worked on. Every one started with a conversation. <span className="text-teal-dark">↓</span>
               </HandNote>
             </div>
 
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-x-6 gap-y-8">
-              {projects.map((p) => (
-                <article
-                  key={p.no}
-                  className={`card-shadow relative flex flex-col gap-2.5 border border-rule bg-white px-5 pt-[26px] pb-6 ${p.tilt}`}
-                >
-                  <Tape className={`-top-3 left-1/2 -ml-[43px] h-6 w-[86px] ${p.tapeTilt}`} />
-                  <div className="px-1.5">
-                    <div className="rounded-t-lg bg-[#26343D] px-[7px] pt-[7px] pb-[9px]">
+            <Workbench />
+
+            <div className="mt-12 border-t border-dashed border-dash pt-9">
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h3 className="m-0 text-[22px] leading-tight text-navy">Sample websites</h3>
+                  <p className="m-0 mt-1 text-[15px] text-muted">
+                    Made-up New Zealand businesses, each a full working site. Yours could start from one.
+                  </p>
+                </div>
+                <a href="/examples" className="font-display text-base font-bold">
+                  See all {samples.length} sample sites →
+                </a>
+              </div>
+              <ul className="m-0 grid list-none grid-cols-2 gap-5 p-0 md:grid-cols-4">
+                {sampleStrip.map((x, i) => (
+                  <li key={x.slug}>
+                    <a
+                      href={x.site ?? "/examples"}
+                      className={`card-shadow group block border border-rule bg-white p-2 no-underline transition-transform hover:-translate-y-1 hover:rotate-0 ${
+                        i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"
+                      }`}
+                    >
                       <img
-                        src={p.img}
-                        alt={p.alt}
-                        width={700}
-                        height={400}
+                        src={x.image}
+                        alt={`Home page of ${x.brand}, a sample website`}
+                        width={992}
+                        height={566}
                         loading="lazy"
-                        className="block h-[132px] w-full object-cover"
-                        style={{ objectPosition: p.pos }}
+                        className="block aspect-[16/10] h-auto w-full object-cover object-top"
                       />
-                    </div>
-                    <div aria-hidden="true" className="-mx-2.5 h-[9px] rounded-b-lg bg-[#C5CBD0]" />
-                  </div>
-                  <p className="m-0 mt-1.5 font-hand text-[19px] text-muted">No. {p.no}</p>
-                  <h3 className="m-0 -mt-1 text-[19px] leading-tight text-navy">{p.title}</h3>
-                  <p className="m-0 font-mono text-[13px] text-teal-dark">{p.tag}</p>
-                  {p.challenge && (
-                    <p className="m-0 text-[15px] leading-normal">
-                      <strong>Challenge:</strong> {p.challenge}
-                    </p>
-                  )}
-                  <p className="m-0 text-[15px] leading-normal">
-                    <strong>Built:</strong> {p.built}
-                  </p>
-                  <p className="m-0 text-[15px] leading-normal">
-                    <strong>Result:</strong> {p.result}
-                  </p>
-                </article>
-              ))}
+                      <span className="mt-2 block px-1 font-display text-[15px] leading-tight font-bold text-navy">
+                        {x.brand}
+                      </span>
+                      <span className="block px-1 pb-1 text-[13px] text-muted">{x.category}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <div className="mt-9 flex flex-wrap items-end justify-between gap-6">
-              <a
-                href="https://www.cbils.dev/portfolio"
-                className="inline-block -rotate-[4deg] rounded-[50%] border-2 border-teal px-7 py-1.5 font-hand text-[27px] font-semibold no-underline"
-              >
-                See all 14 projects →
-              </a>
-              <a
-                href="/examples"
-                className="inline-block rotate-[2deg] rounded-[50%] border-2 border-navy px-7 py-1.5 font-hand text-[27px] font-semibold text-navy no-underline"
-              >
-                Browse sample builds →
-              </a>
+            <div className="mt-9 flex flex-wrap items-end justify-end gap-6">
               <svg
                 aria-hidden="true"
                 width="560"
@@ -605,7 +534,7 @@ export default function Home() {
           <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
             <div>
               <div className="mb-3">
-                <SectionLabel>05 / Courses</SectionLabel>
+                <SectionLabel>05 / Learn</SectionLabel>
               </div>
               <h2 className={H2}>Off the shelf, ready to use.</h2>
             </div>
@@ -614,7 +543,7 @@ export default function Home() {
               for individuals and teams.
             </p>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-7">
+          <div className="grid gap-7 sm:grid-cols-2">
             {courses.map((c) => (
               <article
                 key={c.title}
@@ -625,23 +554,18 @@ export default function Home() {
                 <p className="m-0 flex-1 text-base">{c.desc}</p>
                 <p className="m-0 font-hand text-[21px] leading-[1.2] text-teal-dark">{c.note}</p>
                 <a href={c.href} className="font-display text-base font-bold">
-                  View course →
+                  {c.link}
                 </a>
               </article>
             ))}
           </div>
           <div className="mt-8 flex flex-wrap items-start justify-between gap-6">
-            <p className="m-0 max-w-[620px]">
-              <strong className="font-display text-navy">Coming: Future Human Skills.</strong> A collection of
-              scenario-based courses on the human skills that matter more as AI grows, from ethical decision-making to
-              relationship building.
-            </p>
             <p className="m-0 max-w-[420px]">
               Need training built for your own organisation instead? <a href="#contact">Start a conversation</a>.
             </p>
           </div>
           <p className="mt-6 mb-0">
-            <a href="https://learn.cbils.dev" className="font-display font-bold">
+            <a href={LEARN_URL} className="font-display font-bold">
               Browse all courses →
             </a>
           </p>

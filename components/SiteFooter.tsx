@@ -9,6 +9,12 @@ export default function SiteFooter() {
       </div>
       <ul className="m-0 flex list-none flex-wrap items-center gap-x-5 gap-y-2 p-0 font-semibold">
         <li>
+          <a href="/examples">Sample websites</a>
+        </li>
+        <li>
+          <a href="/site-starter">Site Starter</a>
+        </li>
+        <li>
           <a href="mailto:cheryl@shed30.com">cheryl@shed30.com</a>
         </li>
         <li>

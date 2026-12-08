@@ -57,7 +57,7 @@ export default function ExampleGallery() {
                 active ? "border-navy bg-navy text-cream" : "border-navy/40 bg-paper text-navy hover:border-navy"
               }`}
             >
-              {c} <span className={active ? "text-teal-pale" : "text-pencil"}>{count}</span>
+              {c} <span className={active ? "text-teal-pale" : "text-muted"}>{count}</span>
             </button>
           );
         })}
@@ -89,7 +89,7 @@ export default function ExampleGallery() {
                   </span>
                 ) : (
                   s.sample && (
-                    <span className="shrink-0 rotate-[3deg] rounded border border-brass px-2 py-0.5 font-mono text-[12px] text-brass">
+                    <span className="shrink-0 rotate-[3deg] rounded border border-brass px-2 py-0.5 font-mono text-[12px] text-brass-dark">
                       SAMPLE
                     </span>
                   )
@@ -150,7 +150,7 @@ export default function ExampleGallery() {
                   View the full site →
                 </a>
               ) : (
-                <span className="rounded-md border-[1.5px] border-dashed border-pencil px-4 py-2 font-display text-[15px] font-bold text-pencil">
+                <span className="rounded-md border-[1.5px] border-dashed border-pencil px-4 py-2 font-display text-[15px] font-bold text-muted">
                   Full site coming soon
                 </span>
               )}
