@@ -1,14 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/manrope/500.css";
-import "@fontsource/manrope/600.css";
-import "@fontsource/manrope/700.css";
-import "@fontsource/manrope/800.css";
-import "@fontsource/source-sans-3/400.css";
-import "@fontsource/source-sans-3/600.css";
-import "@fontsource/caveat/500.css";
-import "@fontsource/caveat/600.css";
-import "@fontsource/caveat/700.css";
+import { Caveat, Manrope, Source_Sans_3 } from "next/font/google";
+// @ts-ignore CSS imports are handled by Next.js
 import "./globals.css";
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-manrope",
+  display: "swap",
+});
+
+const sourceSans = Source_Sans_3({
+  subsets: ["latin"],
+  weight: ["400", "600"],
+  variable: "--font-source-sans",
+  display: "swap",
+});
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-caveat",
+  display: "swap",
+});
 
 const description =
   "Learning design, digital building and practical problem-solving for organisations and individuals. Cheryl Tyler builds learning, apps, websites and AI tools to order, then makes sure you can own them. Based in Aotearoa New Zealand.";
