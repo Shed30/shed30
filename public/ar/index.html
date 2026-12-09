@@ -48,70 +48,52 @@ const statusEl = document.getElementById("status");
 const startBtn = document.getElementById("start");
 const intro = document.getElementById("intro");
 const hint = document.getElementById("hint");
-const NAVY = 0x0b2a4a, TEAL = 0x2a9aa6, WOOD = 0xc8a46a, GREY = 0x8a96a3;
+const TEAL = "#2a9aa6", NAVY = "#0b2a4a";
 
-// ---------- Compile the logo into a tracking target, in the browser ----------
+// Logo coordinates: the logo is 1 unit wide, centred on 0,0, facing the camera.
+const LOGO_H = 452 / 1310;           // 0.345
+const UNIT_PER_PX = 0.00075;         // same text size everywhere
+
+function imgLoaded(img) {
+  return img.complete && img.naturalWidth ? Promise.resolve() : new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+}
+
 async function buildTarget() {
   const img = document.getElementById("logo");
-  if (!img.complete) await new Promise(r => img.onload = r);
+  await imgLoaded(img);
   const compiler = new Compiler();
-  await compiler.compileImageTargets([img], p => {
-    statusEl.textContent = "Preparing logo target " + Math.round(p) + "%";
-  });
-  const data = compiler.exportData();
-  return URL.createObjectURL(new Blob([data]));
+  await compiler.compileImageTargets([img], p => { statusEl.textContent = "Preparing logo target " + Math.round(p) + "%"; });
+  return URL.createObjectURL(new Blob([compiler.exportData()]));
 }
 
-// ---------- Text as a flat sprite ----------
-function textSprite(lines, opts = {}) {
-  const { size = 64, color = "#ffffff", bg = "rgba(11,42,74,0.92)", width = 0.5, pad = 28, bold = true } = opts;
+// A flat text panel. Every panel uses the same font size and the same
+// pixel-to-unit scale, so text never changes size between panels.
+function textPanel(text, { bg = NAVY, color = "#fff", fixedW = 0, size = 44, bold = 700 } = {}) {
+  const pad = 22;
   const c = document.createElement("canvas");
   const ctx = c.getContext("2d");
-  const font = (bold ? "700 " : "500 ") + size + "px system-ui, -apple-system, Segoe UI, sans-serif";
+  const font = bold + " " + size + "px system-ui, -apple-system, Segoe UI, sans-serif";
   ctx.font = font;
-  const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2;
-  const lh = size * 1.25;
-  const h = lh * lines.length + pad * 2 - (lh - size);
-  c.width = Math.ceil(w); c.height = Math.ceil(h);
-  ctx.font = font;
+  const w = fixedW || Math.ceil(ctx.measureText(text).width + pad * 2);
+  const h = Math.ceil(size + pad * 1.6);
+  const scale = 2;                                   // sharper on phones
+  c.width = w * scale; c.height = h * scale;
+  ctx.scale(scale, scale);
   ctx.fillStyle = bg;
-  const r = 18;
   ctx.beginPath();
-  ctx.roundRect ? ctx.roundRect(0, 0, c.width, c.height, r) : ctx.rect(0, 0, c.width, c.height);
+  if (ctx.roundRect) ctx.roundRect(0, 0, w, h, 12); else ctx.rect(0, 0, w, h);
   ctx.fill();
-  ctx.fillStyle = color; ctx.textBaseline = "top"; ctx.textAlign = "center";
-  lines.forEach((l, i) => ctx.fillText(l, c.width / 2, pad + i * lh));
+  ctx.font = font; ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, w / 2, h / 2 + 1);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-  const s = new THREE.Sprite(mat);
-  s.scale.set(width, width * c.height / c.width, 1);
-  s.renderOrder = 10;
-  return s;
-}
-
-// ---------- The shed picture as a pop-up card (local Y is up) ----------
-function buildShed() {
-  const W = 0.62, H = W * 788 / 1400, T = 0.012;
-  const hinge = new THREE.Group();            // pivots on its bottom edge
-  const tex = new THREE.TextureLoader().load(document.getElementById("shedimg").src);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const front = new THREE.Mesh(
-    new THREE.PlaneGeometry(W, H),
-    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0 })
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(w * UNIT_PER_PX, h * UNIT_PER_PX),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthTest: false })
   );
-  front.position.set(0, H / 2, T / 2 + .0005);
-  const backGeo = new THREE.BoxGeometry(W + .02, H + .02, T);
-  const back = new THREE.Mesh(backGeo, new THREE.MeshStandardMaterial({ color: NAVY, roughness: .7, transparent: true, opacity: 0 }));
-  back.position.set(0, H / 2, 0);
-  const outline = new THREE.LineSegments(new THREE.EdgesGeometry(backGeo), new THREE.LineBasicMaterial({ color: TEAL, transparent: true, opacity: 0 }));
-  outline.position.copy(back.position);
-  hinge.add(back, front, outline);
-  return { hinge, front, back, outline, H };
+  mesh.renderOrder = 10;
+  return mesh;
 }
-
-// ---------- Tool labels that rise out of the shed ----------
-const TOOLS = ["Learning Design", "AI Tools", "Digital Builds", "Staff Training"];
 
 async function start() {
   startBtn.disabled = true;
@@ -128,35 +110,48 @@ async function start() {
   });
   const { renderer, scene, camera } = mindar;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-  sun.position.set(.5, 1, 1); scene.add(sun);
-
   const anchor = mindar.addAnchor(0);
+  const root = anchor.group;
 
-  // Logo plane is X/Y with Z toward the viewer. Stand the shed up off the logo.
-  const world = new THREE.Group();
-  world.rotation.x = Math.PI / 2;
-  world.position.set(0, -0.06, 0);   // hinge line just below the middle of the logo
-  anchor.group.add(world);
+  // ---- Shed picture: sits above the logo, facing the camera ----
+  const shedImg = document.getElementById("shedimg");
+  await imgLoaded(shedImg);
+  const tex = new THREE.Texture(shedImg);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  const CARD_W = 1.0;
+  const CARD_H = CARD_W * shedImg.naturalHeight / shedImg.naturalWidth;
+  const cardPivot = new THREE.Group();                  // pivot on the logo's top edge
+  cardPivot.position.set(0, LOGO_H / 2 + 0.02, 0);
+  root.add(cardPivot);
+  const card = new THREE.Mesh(
+    new THREE.PlaneGeometry(CARD_W, CARD_H),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, side: THREE.DoubleSide })
+  );
+  card.position.set(0, CARD_H / 2, 0);
+  cardPivot.add(card);
+  const frame = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.PlaneGeometry(CARD_W + 0.02, CARD_H + 0.02)),
+    new THREE.LineBasicMaterial({ color: TEAL, transparent: true, opacity: 0 })
+  );
+  frame.position.copy(card.position);
+  cardPivot.add(frame);
 
-  const { hinge, front, back, outline, H } = buildShed();
-  world.add(hinge);
+  // ---- Tagline and tool labels: under the logo, in a tidy grid ----
+  const tagline = textPanel("30 years of tools, ready for your team", { bg: NAVY });
+  tagline.position.set(0, -LOGO_H / 2 - 0.07, 0.01);
+  root.add(tagline);
 
-  const headline = textSprite(["Shed30", "30 years of tools,", "ready for your team"], { size: 54, width: .42 });
-  headline.position.set(0, H + .2, 0);
-  headline.material.opacity = 0;
-  world.add(headline);
-
+  const TOOLS = ["Learning Design", "AI Tools", "Digital Builds", "Staff Training"];
+  const LABEL_W = 460;                                   // same width for every label
+  const colX = [-0.185, 0.185];
+  const rowY = [-LOGO_H / 2 - 0.17, -LOGO_H / 2 - 0.25];
   const labels = TOOLS.map((t, i) => {
-    const s = textSprite([t], { size: 56, width: .26, bg: "rgba(42,154,166,0.95)" });
-    s.userData.target = new THREE.Vector3((i - 1.5) * .29, H * .55 + (i % 2) * .07, .16);
-    s.position.set(0, H * .3, .03);
-    s.material.opacity = 0; s.scale.multiplyScalar(.2);
-    s.userData.base = s.scale.clone().multiplyScalar(5);
-    world.add(s);
-    return s;
+    const m = textPanel(t, { bg: TEAL, fixedW: LABEL_W });
+    m.userData.target = new THREE.Vector3(colX[i % 2], rowY[Math.floor(i / 2)], 0.01);
+    m.position.set(0, LOGO_H / 2, 0.01);
+    root.add(m);
+    return m;
   });
 
   let t0 = null;
@@ -165,31 +160,30 @@ async function start() {
 
   const ease = x => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const from = new THREE.Vector3(0, 0, 0.01);
 
   function animate(now) {
     const t = t0 === null ? 0 : (reduce ? 99 : (now - t0) / 1000);
-    // 0-0.8s: teal blueprint outline appears, lying flat on the logo
-    outline.material.opacity = ease(t / .8);
-    // 0.6-2s: the card folds up like a pop-up book and the picture fills in
-    hinge.rotation.x = -Math.PI / 2 * (1 - ease((t - .6) / 1.4));
-    back.material.opacity = ease((t - .6) / .8);
-    front.material.opacity = ease((t - 1.2) / .8);
-    // 2.6s on: tools fly out, one after another
-    labels.forEach((s, i) => {
-      const k = ease((t - 2.4 - i * .3) / .9);
-      s.position.lerpVectors(new THREE.Vector3(0, H * .3, .03), s.userData.target, k);
-      s.scale.copy(s.userData.base).multiplyScalar(Math.max(k, .001));
-      s.material.opacity = k;
-      s.position.y += Math.sin(now / 600 + i) * .006 * k;
+    // 0-0.6s: teal frame appears
+    frame.material.opacity = ease(t / 0.6);
+    // 0.3-1.6s: picture grows up out of the top of the logo
+    const k = ease((t - 0.3) / 1.3);
+    cardPivot.scale.set(0.3 + 0.7 * k, Math.max(k, 0.001), 1);
+    card.material.opacity = ease((t - 0.5) / 0.8);
+    // 1.8s: tagline
+    tagline.material.opacity = ease((t - 1.8) / 0.6);
+    // 2.3s on: tools slide out of the logo into the grid
+    labels.forEach((m, i) => {
+      const p = ease((t - 2.3 - i * 0.25) / 0.7);
+      m.position.lerpVectors(from, m.userData.target, p);
+      m.scale.setScalar(Math.max(p, 0.001));
+      m.material.opacity = p;
     });
-    // 4.2s: headline fades in above
-    headline.material.opacity = ease((t - 3.9) / .8);
     renderer.render(scene, camera);
   }
 
-  try {
-    await mindar.start();
-  } catch (e) {
+  try { await mindar.start(); }
+  catch (e) {
     statusEl.textContent = "Camera did not start. Check camera permission and that the page is on https.";
     startBtn.disabled = false;
     return;
